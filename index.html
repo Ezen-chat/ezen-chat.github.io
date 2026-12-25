@@ -882,6 +882,28 @@ body:not(.app) header { display: none; }
   display: flex; align-items: center; justify-content: center; background: none; border: 0; box-shadow: none; color: #a79fd6; }
 .pwbox button.on { color: #c4b5fd; background: #7c3aed33; border-radius: 14px; }
 .auth .links a { color: #b49bff; }
+
+/* RÉACTIONS EZEN */
+  .ez-box{display:inline-block;width:30px;height:30px;vertical-align:middle;pointer-events:none}
+  .reacts .ez-box{width:20px;height:20px}
+  .stats .ez-box{width:20px;height:20px}
+  .ez-ico{display:inline-block;width:100%;height:100%;overflow:visible;transform-origin:50% 75%}
+  .ez-badge{display:inline-block;width:28px;height:28px;margin:4px 4px 0 0;vertical-align:middle}
+  .ez-flamme{animation:ez-flamme .7s ease-in-out infinite alternate}
+  .ez-eclair{animation:ez-eclair 1.4s infinite}
+  .ez-coeur{animation:ez-coeur 1.1s infinite}
+  .ez-etoile{animation:ez-etoile 2.4s ease-in-out infinite;transform-origin:50% 50%}
+  .ez-mdr{animation:ez-mdr .5s ease-in-out infinite alternate}
+  .ez-triste{animation:ez-triste 1.6s ease-in-out infinite}
+  @keyframes ez-flamme{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.94,1.1) rotate(3deg)}}
+  @keyframes ez-eclair{0%,70%,100%{transform:none}75%{transform:scale(1.2) rotate(-8deg)}82%{transform:rotate(6deg)}}
+  @keyframes ez-coeur{0%,100%{transform:scale(1)}20%{transform:scale(1.18)}40%{transform:scale(1)}55%{transform:scale(1.1)}}
+  @keyframes ez-etoile{50%{transform:rotate(90deg) scale(1.12)}}
+  @keyframes ez-mdr{from{transform:rotate(-10deg)}to{transform:rotate(10deg) translateY(-3px)}}
+  @keyframes ez-triste{50%{transform:translateY(4px) scale(1.06,.94)}}
+
+/* PSEUDOS DES STORIES */
+#members #storyRow button .nom { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 </style>
 </head>
 
@@ -1327,6 +1349,32 @@ Object.entries(links).forEach(([id, page]) => {
 });
 </script>
 
+<script>
+(function () {
+  const R = {
+    flamme: ['Flamme', '#ffb347', '#ff3d81', '<path d="M31 5c3 12 17 17 17 33a16 16 0 0 1-32 0c0-8 4-12 8-16 0 6 3 8 5 8-3-10-2-18 2-25z"/>'],
+    eclair: ['Éclair', '#ffe66d', '#a855f7', '<path d="M37 4 13 36h15l-4 24 26-35H34z"/>'],
+    coeur:  ['Cœur', '#ff7ac6', '#7c4dff', '<path d="M32 54C8 40 8 25 12 18c5-8 16-7 20 2 4-9 15-10 20-2 4 7 4 22-20 36z"/>'],
+    etoile: ['Étoile', '#8ef6ff', '#7c4dff', '<path d="M32 4c3 17 9 24 26 28-17 4-23 11-26 28-3-17-9-24-26-28 17-4 23-11 26-28z"/>'],
+    mdr:    ['Mdr', '#ffe66d', '#ff5fa2', '<path d="M8 22h48c0 20-10 32-24 32S8 42 8 22z"/><path d="M17 9l7 7M32 5v9M47 9l-7 7" stroke="#ffe66d" stroke-width="4" stroke-linecap="round" fill="none"/>'],
+    triste: ['Triste', '#8ef6ff', '#5b5bff', '<path d="M32 5c9 15 18 24 18 35a18 18 0 0 1-36 0c0-11 9-20 18-35z"/>']
+  };
+
+  const PAR_EMOJI = { "🔥": "flamme", "👍": "eclair", "❤️": "coeur", "😮": "etoile", "😂": "mdr", "😢": "triste" };
+  let n = 0;
+  // Dessine la réaction EZEN d'un emoji (Supabase garde l'emoji, seule l'apparence change)
+  window.ezIcon = function (emoji) {
+    const id = PAR_EMOJI[emoji];
+    const box = document.createElement("span");
+    box.className = "ez-box";
+    if (!id) { box.textContent = emoji; return box; }
+    const [nom, a, b, shape] = R[id], g = "ezg" + (++n);
+    box.title = nom;
+    box.innerHTML = `<svg class="ez-ico ez-${id}" viewBox="0 0 64 64" role="img" aria-label="${nom}" style="filter:drop-shadow(0 0 3px ${b})"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><g fill="url(#${g})">${shape}</g><circle cx="55" cy="55" r="5" fill="#a78bfa"/></svg>`;
+    return box;
+  };
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -1930,7 +1978,10 @@ Object.entries(links).forEach(([id, page]) => {
     const circle = (label, inside, run) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.append(inside, label);
+      const nom = document.createElement("span");
+      nom.className = "nom";
+      nom.textContent = label;
+      button.append(inside, nom);
       button.onclick = run;
       return button;
     };
@@ -2161,10 +2212,10 @@ Object.entries(links).forEach(([id, page]) => {
     setTimeout(() => { note.hidden = true; }, error ? 5000 : 1800);
     return !error;
   }
-  $("storyReply").querySelector(".quick").replaceChildren(...["❤️", "😂", "😮", "😍", "😢", "🔥"].map(emoji => {
+  $("storyReply").querySelector(".quick").replaceChildren(...["🔥", "👍", "❤️", "😮", "😂", "😢"].map(emoji => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = emoji;
+    button.append(ezIcon(emoji));
     button.onpointerdown = (event) => event.preventDefault();   // garde le clavier ouvert
     button.onclick = () => replyStory(emoji);
     return button;
@@ -2406,13 +2457,17 @@ Object.entries(links).forEach(([id, page]) => {
 
       const reacted = likes.data.filter(l => l.post_id === post.id);
       const own = reacted.find(l => l.user_id === me.id);
-      const top = REACTIONS.filter(e => reacted.some(l => l.emoji === e)).join("");
-      const picker = make("div", "reactions", ...REACTIONS.map(emoji =>
-        action(emoji, own?.emoji === emoji ? "liked" : "", async () => {
+      const top = REACTIONS.filter(e => reacted.some(l => l.emoji === e));
+      const picker = make("div", "reactions", ...REACTIONS.map(emoji => {
+        const b =
+        action("", own?.emoji === emoji ? "liked" : "", async () => {
           if (own) check(await client.from("post_likes").delete().eq("post_id", post.id).eq("user_id", me.id));
           if (own?.emoji !== emoji) check(await client.from("post_likes").insert({ post_id: post.id, emoji }));
           await loadFeed();
-        })));
+        });
+        b.append(ezIcon(emoji));
+        return b;
+      }));
       picker.hidden = true;
       const replies = comments.data.filter(c => c.post_id === post.id);
       const thread = make("div", "");
@@ -2455,7 +2510,7 @@ Object.entries(links).forEach(([id, page]) => {
         else openedPosts.add(post.id);
       };
       const stats = make("div", "stats",
-        make("span", "", reacted.length ? top + " " + reacted.length : ""),
+        make("span", "", ...(reacted.length ? [...top.map(ezIcon), " " + reacted.length] : [])),
         make("span", "", replies.length + (replies.length > 1 ? " commentaires" : " commentaire")));
       const footer = make("div", "pfoot",
         withIcon("heart", action("J'aime", own ? "liked" : "", async () => { picker.hidden = !picker.hidden; })),
@@ -3301,7 +3356,7 @@ Object.entries(links).forEach(([id, page]) => {
     if (!all.length) return;
     const tag = document.createElement("span");
     tag.className = "reacts";
-    tag.textContent = [...new Set(all)].join("") + (all.length > 1 ? " " + all.length : "");
+    tag.append(...[...new Set(all)].map(ezIcon), all.length > 1 ? " " + all.length : "");
     bubble.append(tag);
   }
 
@@ -3336,7 +3391,8 @@ Object.entries(links).forEach(([id, page]) => {
   ["❤️","😂","😮","😢","🔥","👍"].forEach(emoji => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = emoji;
+    button.dataset.emoji = emoji;
+    button.append(ezIcon(emoji));
     button.onclick = () => react(emoji);
     $("sheetEmojis").append(button);
   });
@@ -3344,7 +3400,7 @@ Object.entries(links).forEach(([id, page]) => {
   function openSheet(m) {
     selected = m;
     [...$("sheetEmojis").children].forEach(b =>
-      b.classList.toggle("on", reactions.get(m.id)?.get(me.id) === b.textContent));
+      b.classList.toggle("on", reactions.get(m.id)?.get(me.id) === b.dataset.emoji));
     $("sheetPhoto").hidden = !m.image_path || !!m.sticker;
     $("sheetKeep").hidden = m.sticker !== "photo" || m.sender_id === me.id;
     const mine = m.sender_id === me.id;
