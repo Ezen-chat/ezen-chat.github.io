@@ -3977,5 +3977,30 @@ Object.entries(links).forEach(([id, page]) => {
   });
 })();
 </script>
+  <script>
+(function () {
+  const COMPTE = "ezen.2";
+  const bouton = [...document.querySelectorAll("button, a")]
+    .find(e => e.textContent.trim() === "Se déconnecter");
+  if (!bouton) return;
+
+  const iphone = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const etapes = iphone
+    ? "Ouvre le site dans Safari, touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>."
+    : "Ouvre le site dans Chrome, touche <b>⋮</b>, puis <b>Ajouter à l’écran d’accueil</b>.";
+
+  const bloc = document.createElement("div");
+  bloc.style.cssText = "margin:20px 0;text-align:center";
+  bloc.innerHTML = `
+    <h3>Mettre EZEN sur ton téléphone</h3>
+    <p>${etapes}</p>
+    <a href="https://www.tiktok.com/@${COMPTE}" target="_blank" rel="noopener"
+       style="display:inline-block;margin-top:12px;padding:12px 20px;border-radius:999px;
+              background:#7c3aed;color:#fff;text-decoration:none;font-weight:600">
+      Suivre EZEN sur TikTok
+    </a>`;
+  bouton.before(bloc);
+})();
+</script>
 </body>
 </html>
