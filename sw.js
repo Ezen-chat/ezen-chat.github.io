@@ -12,7 +12,7 @@ self.addEventListener("push", (e) => {
     if (!apple && open.some(w => w.visibilityState === "visible")) return;
     await self.registration.showNotification(data.title || "EZEN", {
       // un texte chiffré ne s'affiche jamais dans la notification
-      body: (data.body || "").includes("ez1:") ? "Nouveau message chiffré" : data.body || "Tu as du nouveau",
+      body: (data.body || "").includes("vu1:") ? "Message à vue unique" : (data.body || "").includes("ez1:") ? "Nouveau message chiffré" : data.body || "Tu as du nouveau",
       tag: data.tag, renotify: !!data.tag,
       icon: "icon-192.png", badge: "icon-192.png"
     });

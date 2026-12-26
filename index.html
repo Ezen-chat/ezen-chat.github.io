@@ -1471,6 +1471,7 @@ html body #storyChoice button{margin:12px 0 0}
         <button type="button" id="chatPhoto" aria-label="Envoyer une photo ou une vidéo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" stroke="none" d="M8.5 4h7l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h2.9zM12 8.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zm0 2a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z"/></svg></button>
         <input id="chatFile" type="file" accept="image/*,video/*" hidden>
         <input id="chatInput" type="text" maxlength="1000" placeholder="Message..." required autocomplete="off">
+        <button type="button" id="onceButton" aria-label="Vue unique" aria-pressed="false">1</button>
         <button type="button" id="stickerButton" aria-label="Stickers"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V7a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h4l8-9z"/><path d="M12 21v-5a4 4 0 0 1 4-4h4"/></svg></button>
         <button type="button" id="emojiButton" aria-label="Emojis"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></button>
         <button type="button" id="micButton" aria-label="Message vocal"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -1519,6 +1520,11 @@ html body #storyChoice button{margin:12px 0 0}
     <button type="button" class="secondary" id="sheetPhoto">Voir la photo</button>
     <button type="button" class="secondary" id="sheetClose">Fermer</button>
   </div></div>
+
+  <div id="onceViewer" hidden>
+    <button type="button" id="onceClose">✕ Fermer</button>
+    <div id="onceBody"></div>
+  </div>
 
   <div id="viewer" hidden>
     <div id="viewerBg"></div>
@@ -2717,6 +2723,11 @@ Object.entries(links).forEach(([id, page]) => {
           m.content = "🔒 Message chiffré illisible sur cet appareil";
         }
       }));
+      (list || []).forEach(m => {
+        if (!m?.once || m.secret !== undefined) return;
+        m.secret = !m.opened_at && m.sender_id !== me.id ? (m.content || "").replace(/^vu1:/, "") : null;
+        m.content = m.video_path ? "Vidéo à vue unique" : m.image_path ? "Photo à vue unique" : "Message à vue unique";
+      });
       return list;
     }
 
@@ -4329,11 +4340,11 @@ Object.entries(links).forEach(([id, page]) => {
     selected = m;
     [...$("sheetEmojis").children].forEach(b =>
       b.classList.toggle("on", reactions.get(m.id)?.get(me.id) === b.dataset.emoji));
-    $("sheetPhoto").hidden = !m.image_path || !!m.sticker;
+    $("sheetPhoto").hidden = !m.image_path || !!m.sticker || !!m.once;
     $("sheetKeep").hidden = m.sticker !== "photo" || m.sender_id === me.id;
     const mine = m.sender_id === me.id;
     $("sheetDelete").hidden = !mine;
-    $("sheetEdit").hidden = !mine || !!(m.sticker || m.image_path || m.audio_path || m.video_path);
+    $("sheetEdit").hidden = !mine || !!(m.once || m.sticker || m.image_path || m.audio_path || m.video_path);
     $("sheet").hidden = false;
   }
 
@@ -4496,10 +4507,11 @@ Object.entries(links).forEach(([id, page]) => {
     const mine = m.sender_id === me.id;
     const list = $("chatList");
     let div = list.querySelector(`[data-id="${m.id}"]`);
-    const stamp = (x) => (x.edited_at ? "modifié " : "") + hour(x.created_at) +
+    const stamp = (x) => (x.edited_at && !x.once ? "modifié " : "") + hour(x.created_at) +
       (mine ? (x.read_at && !x.group_id ? " ✓✓" : " ✓") : "");
     if (div) {   // déjà affiché : mettre à jour le texte et les coches
       loaded.set(m.id, m);
+      if (m.once) paintOnce(div.querySelector(".once"), m);
       const text = div.querySelector(".text");
       if (text) text.textContent = m.content;
       const time = div.querySelector("time");
@@ -4510,6 +4522,8 @@ Object.entries(links).forEach(([id, page]) => {
     loaded.set(m.id, m);
     div = document.createElement("div");
     div.onclick = () => {
+      const now = loaded.get(m.id);
+      if (now?.once && !now.opened_at && now.sender_id !== me.id) return openOnce(now);
       div.classList.remove("new", "glow");
       div.offsetWidth;   // relance l'animation
       div.classList.add("glow");
@@ -4540,7 +4554,12 @@ Object.entries(links).forEach(([id, page]) => {
       };
       div.append(quote);
     }
-    if (m.sticker) {
+    if (m.once) {
+      const card = document.createElement("span");
+      card.className = "once";
+      paintOnce(card, m);
+      div.append(card);
+    } else if (m.sticker) {
       div.classList.add("sticker");
       const img = document.createElement("img");
       img.alt = "Sticker";
@@ -4603,6 +4622,74 @@ Object.entries(links).forEach(([id, page]) => {
     renderReactions(m.id);
     toBottom();
   }
+
+  // VUE UNIQUE
+  function paintOnce(card, m) {
+    if (!card) return;
+    const kind = m.video_path ? "Vidéo" : m.image_path ? "Photo" : "Message";
+    card.textContent = "① " + (m.opened_at ? kind + " · ouvert"
+      : m.sender_id === me.id ? kind + " à vue unique" : "Toucher pour voir : " + kind.toLowerCase());
+    card.classList.toggle("done", !!m.opened_at);
+  }
+
+  let opening = false, onceUrl = null;
+  function closeOnce() {
+    $("onceBody").replaceChildren();
+    $("onceViewer").hidden = true;
+    if (onceUrl) URL.revokeObjectURL(onceUrl);
+    onceUrl = null;
+  }
+  $("onceClose").onclick = closeOnce;
+  $("onceViewer").oncontextmenu = (e) => e.preventDefault();
+  document.addEventListener("visibilitychange", () => { if (document.hidden) closeOnce(); });
+
+  async function openOnce(m) {
+    if (opening) return;
+    opening = true;
+    clearMessage("chatMessage");
+    try {
+      const path = m.image_path || m.video_path;
+      let file = null;
+      if (path) {   // charger avant de consommer la vue : une coupure réseau ne la fait pas perdre
+        if (E2E.encrypted(path) && !E2E.readable(path)) throw new Error("fichier chiffré illisible sur cet appareil");
+        const down = await client.storage.from("chat").download(path);
+        if (down.error) throw down.error;
+        file = E2E.encrypted(path) ? await E2E.openFile(path, down.data) : down.data;
+      } else if (m.content && m.secret?.startsWith("🔒")) throw new Error("message illisible sur cet appareil");
+      const { data, error } = await client.rpc("open_once", { msg: m.id });
+      if (error) throw error;
+      const secret = m.secret;
+      m.secret = null;
+      m.opened_at = new Date().toISOString();
+      addBubble(m);
+      if (!data) throw new Error("déjà ouvert");
+      let el;
+      if (file) {
+        onceUrl = URL.createObjectURL(file);
+        el = document.createElement(m.video_path ? "video" : "img");
+        if (m.video_path) { el.playsInline = true; el.autoplay = true; el.controls = true; el.setAttribute("controlsList", "nodownload"); }
+        el.src = onceUrl;
+        client.storage.from("chat").remove([path]).then(() => {});
+      } else {
+        el = document.createElement("p");
+        el.textContent = secret;
+      }
+      $("onceBody").replaceChildren(el);
+      $("onceViewer").hidden = false;
+    } catch (error) {
+      showMessage("chatMessage", "Erreur : " + error.message);
+    } finally {
+      opening = false;
+    }
+  }
+
+  let once = false;
+  function setOnce(on) {
+    once = on;
+    $("onceButton").classList.toggle("on", on);
+    $("onceButton").setAttribute("aria-pressed", on);
+  }
+  $("onceButton").onclick = () => setOnce(!once);
 
   async function markRead() {
     if (!friend || document.hidden) return;
@@ -4677,6 +4764,9 @@ Object.entries(links).forEach(([id, page]) => {
     $("themeSheet").hidden = true;
     closeStickers();
     $("themeButton").hidden = !!member.group;
+    setOnce(false);
+    closeOnce();
+    $("onceButton").hidden = !!member.group;
     themeBest = 0;
     applyTheme(0);
     showPage("chat");
@@ -4696,13 +4786,15 @@ Object.entries(links).forEach(([id, page]) => {
     if (!file || !to) return;
     $("chatPhoto").disabled = true;
     showMessage("chatMessage", "Envoi en cours...");
+    const extra = once && !to.group ? { once: true } : undefined;
     try {
       if (file.type.startsWith("video/")) {
-        await sendFile(to, file, file.type, checkVideo(file), "video_path", "Vidéo");
+        await sendFile(to, file, file.type, checkVideo(file), "video_path", "Vidéo", extra);
       } else {
         const blob = await jpeg(file, 1280);
-        await sendFile(to, blob, "image/jpeg", "jpg", "image_path", "Photo");
+        await sendFile(to, blob, "image/jpeg", "jpg", "image_path", "Photo", extra);
       }
+      if (extra) setOnce(false);
       clearMessage("chatMessage");
     } catch (error) {
       showMessage("chatMessage", "Erreur : " + error.message);
@@ -4854,9 +4946,11 @@ Object.entries(links).forEach(([id, page]) => {
       return;
     }
     const to = friend, reply = replying;
-    const sealed = to.group ? content : await E2E.seal(to.id, content);
+    const only = once && !to.group;
+    const body = only ? "vu1:" + content.slice(0, 996) : content;
+    const sealed = to.group ? content : await E2E.seal(to.id, body);
     const { data, error } = await client.from("messages")
-      .insert({ ...target(to), content: sealed, ...(reply && { reply_to: reply }) })
+      .insert({ ...target(to), content: sealed, ...(only && { once: true }), ...(reply && { reply_to: reply }) })
       .select().single();
     if (error) throw error;
     await E2E.open([data]);
@@ -5082,5 +5176,54 @@ html body nav#nav button:not(.plus){font-size:12px}
 })();
 </script>
   -->
+<style>
+html body #onceButton{width:28px;height:28px;min-height:0;flex:none;padding:0;margin:0 2px;border-radius:50%;border:2px dashed currentColor;background:none;color:var(--papier);font-weight:800;box-shadow:none}
+html body #onceButton.on{background:#7c3aed;border-style:solid;border-color:#a78bfa;color:#fff}
+html body #onceButton[hidden],#onceViewer[hidden]{display:none}
+.bubble .once{display:block;font-weight:700}
+.bubble .once.done{opacity:.55;font-weight:400}
+#onceViewer{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none}
+#onceViewer button{align-self:flex-end;width:auto;margin:12px 0}
+#onceBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#onceBody img,#onceBody video{max-width:100%;max-height:100%;-webkit-touch-callout:none;pointer-events:auto}
+#onceBody p{font-size:22px;overflow:auto;max-height:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<script>
+// Glisser à gauche ou à droite pour changer de page
+(function () {
+  const ordre = ["chats", "stories", "feed", "profile"];
+  let start = null;
+  const bloque = (el) => {
+    if (el.closest("input, textarea, select, canvas, video, audio, nav")) return true;
+    for (; el && el !== document.body; el = el.parentElement)   // bandes qui défilent déjà de côté
+      if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+    return false;
+  };
+  document.addEventListener("touchstart", (e) => {
+    const page = e.target.closest("#members, #profile");
+    start = page && e.touches.length === 1 && !bloque(e.target)
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+  }, { passive: true });
+  document.addEventListener("touchcancel", () => { start = null; });
+  document.addEventListener("touchend", (e) => {
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x, dy = e.changedTouches[0].clientY - start.y;
+    const quick = Date.now() - start.t < 700;
+    start = null;
+    if (!quick || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+    const page = document.querySelector(".page.active").id;
+    let now = page === "profile" ? "profile" : document.getElementById("members").dataset.tab;
+    if (now === "friends") now = "chats";
+    const next = ordre[ordre.indexOf(now) + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    if (next === "profile") return document.querySelector('#nav [data-go="profile"]').click();
+    document.querySelector('#nav [data-go="profile"]').classList.remove("on");
+    showPage("members");
+    document.querySelector('#nav [data-view="' + next + '"]').click();
+    document.getElementById("members").animate(
+      [{ transform: "translateX(" + (dx < 0 ? 40 : -40) + "px)", opacity: .4 }, { transform: "none", opacity: 1 }], 180);
+  }, { passive: true });
+})();
+</script>
 </body>
 </html>
