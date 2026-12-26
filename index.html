@@ -905,6 +905,197 @@ body:not(.app) header { display: none; }
 /* PSEUDOS DES STORIES */
 #members #storyRow button .nom { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+<style id="ezen-da">
+/* ===== EZEN — direction artistique « La pointe de la flamme » ===== */
+:root{--encre:#100e17;--ardoise:#1c1927;--trait:#2c283a;--papier:#f1ece1;--gris:#9d97ad;
+  --violet:#6f45f6;--braise:#ff6b3d;--menthe:#5ed3a5;
+  --pointe:50% 5px 50% 50%;--titre:'Bricolage Grotesque','Figtree',sans-serif}
+html *{font-family:'Figtree',system-ui,sans-serif}
+html h1,html h2,html h3,html .logo,html .wordmark,html #heroStats b,html .brand{font-family:var(--titre)}
+html body,html body.app{background:var(--encre);color:var(--papier)}
+html body :focus-visible{outline:2px solid var(--papier);outline-offset:2px}
+html body button{background:var(--violet);border-radius:14px;font-weight:700;box-shadow:none;transition:transform .12s ease}
+html body button:active{transform:scale(.95)}
+html body button.secondary{background:var(--ardoise);border:0;color:var(--papier)}
+html body button.link{background:none;color:#b9a6ff}
+html body input,html body textarea,html body select{background-color:var(--ardoise);border:1px solid transparent;border-radius:12px;color:var(--papier)}
+html body input:focus,html body textarea:focus{border-color:var(--violet)}
+html body .panel{background:none;border:0;border-top:1px solid var(--trait);border-radius:0;padding:18px 0}
+html body .panel h3{text-transform:none;letter-spacing:0;font-size:17px;color:var(--papier)}
+html body .message{background:var(--ardoise);color:var(--papier);border-left:3px solid var(--braise);border-radius:4px}
+
+/* formes : la pointe */
+html body .avatar,html body #members #storyRow .avatar,html body #profileAvatar,html body #friendAvatar.big,
+html body #viewerHead .avatar,html body #feed .face,html body #feed .face .avatar,html body #chatMenuTitle .avatar{
+  border-radius:var(--pointe);box-shadow:none;font-family:var(--titre)}
+html body .avatar img,html body #members #storyRow .avatar img{border-radius:inherit}
+html body .dot.on::after{background:var(--menthe);border-color:var(--encre)}
+
+/* accueil : une affiche */
+html body .home .wordmark{font-size:17px;letter-spacing:0;color:var(--gris)}
+html body .home .wordmark span{color:var(--violet)}
+html body .scene{height:300px;margin:8px -20px 0;max-width:none;overflow:hidden}
+html body .scene .bubble-card{display:none}
+html body .scene .flametile{width:330px;height:330px;left:auto;right:-60px;top:-10px;transform:rotate(9deg);
+  background:none;border:0;box-shadow:none}
+html body .scene .flametile svg{width:100%;height:100%;fill:var(--violet)}
+html body .scene::after{content:"EZEN";position:absolute;left:14px;bottom:-14px;font:800 118px/1 var(--titre);
+  letter-spacing:-6px;color:var(--papier)}
+html body .home{text-align:left}
+html body .home h1{font-size:34px;margin:26px 0 10px;letter-spacing:-.5px}
+html body .home h1 br{display:none}
+html body .home h1 span{color:inherit}
+html body .home p{color:var(--gris)}
+html body #goSignup,html body .auth form button[type=submit]{background:var(--violet);box-shadow:none;border-radius:14px}
+html body #goLogin{background:none;border:1px solid var(--trait)}
+html body .auth h2,html body .auth .subtitle{text-align:left}
+html body .auth h2{font-size:34px;letter-spacing:-.5px}
+html body .auth .brand.flametile{margin:8px 0 22px;width:72px;height:72px;background:var(--violet);border:0;box-shadow:none;border-radius:var(--pointe)}
+
+/* en-tête : chaque onglet a son titre */
+html body #members .top{margin-bottom:18px}
+html body #members .top .logo{font-size:36px;font-weight:800;letter-spacing:-1.5px;color:var(--papier)}
+html body #members[data-tab=stories] .top .logo,html body #members[data-tab=feed] .top .logo,html body #members[data-tab=friends] .top .logo{font-size:0}
+html body #members[data-tab=stories] .top .logo::after{content:"Stories";font-size:52px}
+html body #members[data-tab=feed] .top .logo::after{content:"Découvrir";font-size:44px}
+html body #members[data-tab=friends] .top .logo::after{content:"Amis";font-size:36px}
+html body #members .actions .round{background:none;border:0;width:40px;height:40px}
+
+/* discussions : une boîte de réception éditoriale */
+html body #members #storyRow .avatar{width:58px;height:58px;border:2px solid var(--encre);outline:2px solid var(--violet)}
+html body #members #storyRow button:has(.add) .avatar,html body #members #storyRow .avatar.add{outline:1px dashed var(--gris);background:none}
+html body #members #storyRow button{background:none;width:68px;color:var(--gris)}
+html body #filters{background:none;padding:0;gap:22px;border-bottom:1px solid var(--trait);border-radius:0;margin-bottom:4px}
+html body #filters button,html body #filters button.on{flex:none;background:none;border-radius:0;padding:10px 0;font-size:14px;border-bottom:2px solid transparent;margin-bottom:-1px}
+html body #filters button.on{color:var(--papier);border-bottom-color:var(--braise)}
+html body #memberList .member,html body #friendList .member,html body #memberList .member.unread{
+  background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;padding:14px 0;margin:0;gap:14px}
+html body #memberList .member .avatar,html body #friendList .member .avatar{width:54px;height:54px;font-size:22px}
+html body #memberList .member .info,html body #friendList .member .info{font-family:var(--titre);font-size:18px;font-weight:700}
+html body #memberList .member small{font-family:'Figtree',sans-serif;font-size:14px;color:var(--gris);margin-top:3px}
+html body #memberList .member.unread small{color:var(--papier)}
+html body .badge,html body nav#nav #unreadTotal{background:var(--braise);color:#1d0b04;border-radius:var(--pointe)}
+html body .flame{color:var(--papier)}
+html body .tick.read{color:var(--menthe)}
+
+/* stories : une planche de portraits */
+html body #members[data-tab=stories] #storyRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+html body #members[data-tab=stories] #storyRow button{width:100%;margin:0;padding:0;position:relative;text-align:left}
+html body #members[data-tab=stories] #storyRow button:nth-child(even){margin-top:36px}
+html body #members[data-tab=stories] #storyRow .avatar{width:100%;height:230px;margin:0;border:0;outline:0;border-radius:18px 70px 18px 18px;font-size:92px}
+html body #members[data-tab=stories] #storyRow .avatar.add{border:2px dashed var(--trait);font-size:54px}
+html body #members[data-tab=stories] #storyRow button .nom{font:700 16px var(--titre);color:var(--papier);padding:8px 2px}
+
+/* découvrir : un magazine */
+html body #feed #postForm{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;padding:0 0 14px}
+html body #feed .write textarea{border-radius:12px}
+html body #feed .tools button,html body #feed .tools select{background:none;border:1px solid var(--trait);border-radius:8px}
+html body #feed .face{background:var(--violet);padding:0}
+html body #feed .face .avatar{border:0}
+html body #feed .post{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;margin:0;padding:8px 0;overflow:visible}
+html body #feed .post .phead{padding:8px 0 0}
+html body #feed .post .who button{font-family:var(--titre);background:none}
+html body #feed .post>p{margin:12px 0;font:500 23px/1.3 var(--titre)}
+html body #feed .post>p.themed{display:flex;align-items:flex-end;justify-content:flex-start;text-align:left;min-height:260px;
+  padding:24px 20px;border-radius:4px 64px 4px 4px;font:800 34px/1.1 var(--titre);letter-spacing:-.5px}
+html body #feed .post>p.themed::before,html body #feed .post>p.themed::after{display:none}
+html body .bg1{background:#6f45f6!important}html body .bg2{background:#c8431d!important}html body .bg3{background:#12694f!important}
+html body .bg4{background:#2450c8!important}html body .bg5{background:#a81f50!important}html body .bg6{background:#2b2933!important}html body .bg7{background:#8a5a0a!important}
+html body #feed .stats{padding:4px 0}
+html body #feed .post .pfoot{margin:0;border:0;gap:18px}
+html body #feed .post .pfoot button,html body #feed .post .pfoot button.liked{flex:none;background:none;padding:8px 0}
+html body #feed .post .pfoot button.liked{color:var(--braise)}
+html body #feed .pfoot button.liked svg{fill:var(--braise);stroke:var(--braise);animation:coup .35s ease}
+@keyframes coup{50%{transform:scale(1.45) rotate(-10deg)}}
+html body #feed .post .thread{padding:0 0 10px}
+
+/* profil : une carte d'identité */
+html body #profile>h2{display:none}
+html body #profile .panel.center{text-align:left;padding:0;border:0}
+html body #profileAvatar.big{width:150px;height:150px;font-size:66px;margin:0;border:0}
+html body #photoButton{padding:10px 0}
+html body #heroName{text-align:left;font-size:46px;letter-spacing:-1.5px;line-height:1.05;margin:8px 0 6px;overflow-wrap:anywhere}
+html body #heroBio{text-align:left;color:var(--gris)}
+html body #heroStats{gap:0;border-block:1px solid var(--trait);margin-bottom:6px}
+html body #heroStats div{background:none;border:0;border-radius:0;text-align:left}
+html body #heroStats b{font-size:34px}
+html body #profile .menurow{background:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;margin:0;padding:18px 0;font-weight:600}
+html body #profile a[href*=tiktok]{background:var(--papier)!important;color:var(--encre)!important;border-radius:12px!important}
+
+/* navigation */
+html body nav#nav{left:0;right:0;bottom:0;max-width:480px;height:calc(66px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);
+  border:0;border-top:1px solid var(--trait);border-radius:0;background:var(--encre);box-shadow:none}
+html body nav#nav button{border:0;color:var(--gris);font-size:11px;font-weight:600;border-radius:0}
+html body nav#nav button.on{color:var(--papier)}
+html body nav#nav button.on::before{content:"";position:absolute;top:-8px;width:12px;height:12px;background:var(--violet);border-radius:var(--pointe);transform:rotate(-45deg)}
+html body nav#nav button.plus{width:60px;height:60px;margin:-30px 6px 0;background:var(--violet);border-radius:var(--pointe);
+  border:5px solid var(--encre);width:68px;height:68px;box-shadow:none;color:#fff}
+
+/* conversation */
+html body #chat .chathead{padding-bottom:10px;border-bottom:1px solid var(--trait)}
+html body #chat .chathead h2{font-size:21px}
+html body #chat .chathead .round{background:none;border:0}
+html body .chathead>a{color:var(--papier)}
+html body #chat .chathead #flameChip{background:none;padding:2px 4px;color:var(--papier)}
+html body .day{border:0;color:var(--gris);font-size:12px}
+html body #chat #chatList{gap:5px;padding:10px 2px}
+html body #chat .bubble{font-size:16px;padding:9px 13px;max-width:80%;margin-bottom:3px}
+html body #chat .bubble::after{display:none}
+html body #chat .bubble.theirs{margin-left:0;background:var(--papier);color:#17141f;border-radius:4px 20px 20px 20px}
+html body #chat .bubble.mine{background:var(--mine1,var(--violet));color:#fff;border-radius:20px 4px 20px 20px}
+html body #chat .bubble.theirs:has(.sender){margin-left:40px}
+html body #chat .bubble .mini{display:none}
+html body #chat .bubble.theirs:has(.sender) .mini{display:inline-flex;left:-40px}
+html body #chat .bubble.reacted{margin-bottom:16px}
+html body #chat .bubble.theirs time{color:#6b6577}
+html body #chat .bubble.mine time{color:#ffffffb8}
+html body #chat .bubble.theirs .quote{background:#00000012;border-color:#17141f}
+html body #chat .bubble.theirs .quote b,html body #chat .bubble.theirs .sender{color:#4b32b8}
+html body #chat .bubble.theirs .voice .play{background:#17141f}
+html body #chat .bubble.theirs .wave i{background:#17141f55}html body #chat .bubble.theirs .wave i.done{background:#17141f}
+html body #chat .bubble.sticker{background:none}
+html body .reacts{background:var(--ardoise);border:2px solid var(--encre)}
+html body #chat .bubble.new{animation:monte .28s cubic-bezier(.2,.9,.3,1.3)}
+html body #chat .bubble.mine.new{transform-origin:100% 0}html body #chat .bubble.theirs.new{transform-origin:0 0}
+@keyframes monte{from{opacity:0;transform:translateY(14px) scale(.85)}}
+html body #chat .composer{background:var(--ardoise);border:0;border-radius:16px}
+html body #chat #chatForm button{color:var(--gris);background:none}
+html body #chat #chatForm #sendButton{background:var(--accent,var(--violet));color:#fff;border-radius:var(--pointe)}
+
+/* panneaux qui montent du bas */
+html body #sheet>div,html body .card,html body #profileSheet .sheet,html body #stickerSheet,html body #chatMenu .card{
+  background:var(--ardoise);border:0;border-radius:18px 56px 0 0;animation:tiroir .26s cubic-bezier(.2,.8,.2,1)}
+html body .overlay .card{border-radius:18px 56px 18px 18px}
+html body #chatMenu .card{border-radius:18px 56px 0 0}
+@keyframes tiroir{from{transform:translateY(40px);opacity:0}}
+html body #chatMenu .flamecard,html body #chatMenu .group{border-radius:14px}
+html body #chatMenu .item{background:none}
+
+/* thèmes : aperçu réel de la conversation */
+html body #themeChoices{grid-template-columns:1fr 1fr}
+html body #themeChoices .swatch{background:none;padding:4px;border-radius:12px;align-items:stretch;text-align:left}
+html body #themeChoices .swatch.on{border-color:var(--papier)}
+html body #themeChoices i{width:100%;height:78px;border-radius:8px;position:relative}
+html body #themeChoices i::before,html body #themeChoices i::after{content:"";position:absolute;height:18px}
+html body #themeChoices i::before{left:8px;top:14px;width:52%;background:var(--papier);border-radius:2px 10px 10px 10px}
+html body #themeChoices i::after{right:8px;bottom:14px;width:46%;background:var(--m);border-radius:10px 2px 10px 10px}
+
+/* flammes */
+html body .fire svg{filter:none}
+html body .fire .mid{fill:var(--fire);opacity:.45;display:none}
+html body .fire.t60 .mid,html body .fire.t100 .mid,html body .fire.t365 .mid{display:block}
+html body #party .card{box-shadow:none;border-top:6px solid var(--fire)}
+
+/* stories : lecture */
+html body #viewerHead button{background:#0008}
+html body #storyReply input{border-radius:14px;border-color:#ffffff55}
+html body #storyReply form button{border-radius:var(--pointe);min-width:84px}
+html body .home h1 br{display:block}
+html body #profileAvatar.big,html body #members[data-tab=stories] #storyRow .avatar,html body #friendAvatar.big{box-shadow:none!important}
+html body #profile .panel.center{padding-top:8px}
+</style>
 </head>
 
 <body>
@@ -1518,7 +1709,7 @@ Object.entries(links).forEach(([id, page]) => {
     if (!person.avatar_path) {
       // une couleur fixe par personne, calculée avec son pseudo
       const hue = [...(person.username || "?")].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 360, 0);
-      box.style.background = "hsl(" + hue + " 55% 45%)";
+      box.style.background = ["#c8431d", "#12694f", "#2450c8", "#a81f50", "#8a5a0a", "#5b3bd1"][hue % 6];
       box.textContent = (person.username || "?").charAt(0).toUpperCase();
       return;
     }
@@ -1615,7 +1806,7 @@ Object.entries(links).forEach(([id, page]) => {
     const box = document.createElement("span");
     box.className = "fire t" + tier.from;
     // dessin fixe, aucun texte d'utilisateur
-    box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M12 2c1 4-2 5.500-3.500 8C8 9 7.500 8 7.500 7 5 9.500 4 12 4 14.500a8 7.500 0 0 0 16 0C20 9 15 7 12 2z"/><path class="in" d="M12 12c.5 2-3 3.500-3 6a3 3 0 0 0 6 0c0-2.500-2.500-3.500-3-6z"/></svg><b></b><b></b><b></b>';
+    box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="mid" d="M5 3c0 4 1 6 3 7l-4 7C1 12 2 7 5 3z"/><path class="out" d="M17 1c0 5 4 8 4 13a9 9 0 0 1-18 0c0-4 3-7 7-8 3-1 6-2 7-5z"/><path class="in" d="M14 10c0 3 2 4 2 7a4 4 0 0 1-8 0c0-4 4-4 6-7z"/></svg><b></b><b></b><b></b>';
     box.style.setProperty("--fire", tier.main);
     box.style.setProperty("--core", tier.core);
     return box;
@@ -1681,11 +1872,15 @@ Object.entries(links).forEach(([id, page]) => {
     ["heart",55,440,.9,-6],["fire",215,430,1,10],["talk",150,505,1,0],["spark",300,500,1,0],
     ["heart",250,520,.7,10],["plane",45,525,.8,8]];
 
-  const doodles = (color) => svgUrl(
-    "<svg xmlns='http://www.w3.org/2000/svg' width='390' height='560' fill='none' stroke='" + color +
-    "' stroke-opacity='.24' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'>" +
-    SPOTS.map(([shape, x, y, size, angle]) => "<path transform='translate(" + x + " " + y +
-      ") rotate(" + angle + ") scale(" + size + ")' d='" + SHAPES[shape] + "'/>").join("") + "</svg>");
+  const MOTIFS = { "Nuit": "spark", "Braise": "fire", "Sakura": "heart", "Menthe": "talk", "Lagon": "plane",
+    "Aurore": "spark", "Océan": "plane", "Galaxie": "spark", "Rubis": "heart", "Phénix": "crown",
+    "Forêt": "spark", "Corail": "heart", "Lavande": "talk", "Minuit": "spark", "Ardoise": "talk" };
+  // semis régulier d'un seul motif, décalé une ligne sur deux
+  const doodles = (color, shape) => svgUrl(
+    "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='140' fill='none' stroke='" + color +
+    "' stroke-opacity='.16' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'>" +
+    [[30, 35, -10], [90, 105, 10]].map(([x, y, a]) => "<path transform='translate(" + x + " " + y +
+      ") rotate(" + a + ") scale(.55)' d='" + SHAPES[shape] + "'/>").join("") + "</svg>");
 
   const swirls = (color) => svgUrl(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 800' preserveAspectRatio='none' fill='" + color + "'>" +
@@ -1696,12 +1891,10 @@ Object.entries(links).forEach(([id, page]) => {
 
   function applyTheme(days) {
     theme = days;
-    const [, , glow, base, tint, mine1, mine2, theirs, accent] =
+    const [, name, , base, tint, mine1, mine2, theirs, accent] =
       THEMES.find(t => t[0] === days) || THEMES[0];
     const chat = $("chat");
-    chat.style.background = doodles(tint) + " top center / 390px repeat, " +
-      swirls(tint) + " center / 100% 100% no-repeat, " +
-      "radial-gradient(80% 25% at 0 0, " + glow + " 0, transparent 70%), " + base;
+    chat.style.background = doodles(tint, MOTIFS[name] || "spark") + " top center / 120px 140px repeat, " + base;
     for (const [name, value] of Object.entries({ mine1, mine2, theirs, accent })) {
       chat.style.setProperty("--" + name, value);
     }
@@ -1715,7 +1908,8 @@ Object.entries(links).forEach(([id, page]) => {
       button.className = "swatch" + (days === theme ? " on" : "") + (open ? "" : " locked");
       button.disabled = !open;
       const dot = document.createElement("i");
-      dot.style.background = "linear-gradient(135deg, " + mine1 + " 30%, " + mine2 + " 60%, " + base + ")";
+      dot.style.background = base;
+      dot.style.setProperty("--m", mine1);
       const label = document.createElement("b");
       label.textContent = name;
       const note = document.createElement("small");
