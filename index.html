@@ -1126,6 +1126,11 @@ html body #viewerImage:not([hidden]){animation:fondu .25s ease}
 html body #viewerHead{background:none;text-shadow:none}
 html body #storyReply{background:none}
 html body #storyProgress{height:4px}
+/* photos et vidéos du chat : plus petites, sans grand cadre autour */
+html body #chat .bubble:has(> video),html body #chat .bubble:not(.sticker):has(> img){padding:4px}
+html body #chat .bubble > video{width:auto;height:auto;max-width:200px;max-height:270px;margin:0;border-radius:15px}
+html body #chat .bubble:not(.sticker) > img:not(.avatar){width:190px;max-width:100%;max-height:240px;min-height:120px;object-fit:cover;margin:0;border-radius:15px}
+html body #chat .bubble:has(> video) time,html body #chat .bubble:not(.sticker):has(> img) time{margin:4px 6px 1px 10px}
 </style>
 </head>
 
