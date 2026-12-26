@@ -4002,5 +4002,36 @@ Object.entries(links).forEach(([id, page]) => {
   bouton.before(bloc);
 })();
 </script>
+  <style>
+html body nav#nav{background:#211c42;border:0;border-radius:999px;box-shadow:0 8px 0 #100d26,0 16px 24px #0009}
+html body nav#nav button.plus{width:70px;height:70px;border-radius:50%;margin:-44px 4px 0;color:#fff;
+  background:radial-gradient(circle at 32% 28%,#ddd6fe,#8b5cf6 40%,#4c1d95);box-shadow:0 10px 16px #000a}
+html body nav#nav button.plus:active{transform:scale(.92)}
+#flameMenu{position:fixed;left:0;right:0;bottom:calc(132px + env(safe-area-inset-bottom));
+  display:flex;justify-content:center;gap:12px;z-index:1000}
+#flameMenu[hidden]{display:none}
+#flameMenu button{width:auto;margin:0;padding:14px 18px;border:0;border-radius:16px;
+  background:#8b5cf6;color:#fff;box-shadow:0 6px 0 #4c1d95;font-weight:600}
+</style>
+<script>
+(function () {
+  const flamme = document.querySelector("#nav .plus");
+  if (!flamme) return;
+  flamme.setAttribute("aria-label", "Story, ami ou groupe");
+  flamme.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4 7 6.500 7 12.500a7 7 0 0 1-14 0c0-3 1.500-5 3-6.500 0 2 1 3 2 3.500C9.500 8 10 4.500 12 2z"/></svg>';
+
+  const menu = document.createElement("div");
+  menu.id = "flameMenu";
+  menu.hidden = true;
+  menu.innerHTML = '<button type="button">Story</button><button type="button">Ami ou groupe</button>';
+  document.body.append(menu);
+  const [story, ami] = menu.children;
+
+  flamme.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; };
+  story.onclick = () => document.getElementById("storyFile").click();
+  ami.onclick = () => document.getElementById("addButton").click();
+  document.addEventListener("click", () => { menu.hidden = true; });
+})();
+</script>
 </body>
 </html>
