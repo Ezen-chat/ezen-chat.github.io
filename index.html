@@ -1068,6 +1068,11 @@ html body #profile .panel.center{padding-top:8px}
 html body #themeChoices .swatch{background:#ffffff0d;border-radius:14px}
 html body #themeChoices .swatch.on{border-color:#fff}
 html body #themeChoices i{box-shadow:inset 0 0 0 2px #ffffff30}
+html body #postPreview{position:relative;margin-top:10px}
+html body #postPreview[hidden]{display:none}
+html body #postPreview img{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:4px 48px 4px 4px}
+html body #postPhotoRemove{position:absolute;left:8px;top:8px;width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:#000b}
+html body #feed .postphoto{display:block;width:100%;min-height:200px;max-height:520px;object-fit:cover;margin:8px 0;border-radius:4px 48px 4px 4px;background:var(--ardoise)}
 </style>
 </head>
 
@@ -1265,13 +1270,17 @@ html body #themeChoices i{box-shadow:inset 0 0 0 2px #ffffff30}
       <form id="postForm">
         <div class="write">
           <span id="myFace"></span>
-          <textarea id="postText" rows="1" maxlength="500" placeholder="Note ta pensée du jour" required></textarea>
+          <textarea id="postText" rows="1" maxlength="500" placeholder="Note ta pensée du jour"></textarea>
           <button type="submit" id="postSend" aria-label="Publier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10.5l7 3 3 7zM21 3L10 13.500"/></svg></button>
         </div>
         <div class="tools">
+          <button type="button" id="photoTool">📷 Photo</button>
           <button type="button" id="themeTool">🎨 Thème</button>
           <button type="button" id="moodTool">😊 Humeur</button>
         </div>
+        <input id="postFile" type="file" accept="image/*" hidden>
+        <div id="postPreview" hidden><img id="postPreviewImage" alt="Photo à publier">
+          <button type="button" id="postPhotoRemove" aria-label="Retirer la photo">✕</button></div>
         <div id="postEmojis" class="hidden"></div>
         <div id="postThemes" class="hidden"></div>
       </form>
@@ -2612,6 +2621,7 @@ Object.entries(links).forEach(([id, page]) => {
         if (!mine) return report("post", post.id);
         if (!confirm("Supprimer cette publication ?")) return;
         check(await client.from("posts").delete().eq("id", post.id));
+        if (post.image_path) await client.storage.from("posts").remove([post.image_path]);
         await loadFeed();
       }));
       if (!mine && !known.has(post.user_id)) menu.prepend(action("+ Ajouter", "", async () => {
@@ -2681,12 +2691,13 @@ Object.entries(links).forEach(([id, page]) => {
         withIcon("heart", action("J'aime", own ? "liked" : "", async () => { picker.hidden = !picker.hidden; })),
         withIcon("comment", action("Commenter", "", toggleThread)),
         withIcon("share", action("Partager", "", async () => {
-          const text = post.content + "\n— " + author.username + " sur EZEN " + location.origin + location.pathname;
+          const text = (post.image_path && post.content === "📷" ? "Une photo" : post.content) + "\n— " + author.username + " sur EZEN " + location.origin + location.pathname;
           if (navigator.share) return navigator.share({ text }).catch(() => {});
           await navigator.clipboard.writeText(text);
           showMessage("feedMessage", "Copié !");
         })));
-      return make("article", "post", head, menu, make("p", post.bg ? "themed bg" + post.bg : "", post.content),
+      const body = post.image_path && post.content === "📷" ? "" : make("p", post.bg ? "themed bg" + post.bg : "", post.content);
+      return make("article", "post", head, menu, body, post.image_path ? postImage(post.image_path) : "",
         stats, footer, picker, thread);
     }));
     if (!posts.data.length) $("postList").replaceChildren("Rien ici pour le moment. Sois le premier à publier !");
@@ -2698,10 +2709,65 @@ Object.entries(links).forEach(([id, page]) => {
     loadFeed();
   });
 
+  // PHOTOS DANS DÉCOUVRIR
+  let postPhoto = null;
+  const postLinks = new Map();   // liens temporaires déjà demandés
+
+  function clearPostPhoto() {
+    postPhoto = null;
+    if ($("postPreviewImage").src) URL.revokeObjectURL($("postPreviewImage").src);
+    $("postPreviewImage").removeAttribute("src");
+    $("postPreview").hidden = true;
+    $("postFile").value = "";
+  }
+  $("photoTool").onclick = () => $("postFile").click();
+  $("postPhotoRemove").onclick = clearPostPhoto;
+  $("postFile").onchange = async () => {
+    const file = $("postFile").files[0];
+    if (!file) return;
+    clearMessage("feedMessage");
+    try {
+      const blob = await jpeg(file, 1280);   // plus légère, sans la localisation
+      clearPostPhoto();
+      postPhoto = blob;
+      $("postPreviewImage").src = URL.createObjectURL(blob);
+      $("postPreview").hidden = false;
+    } catch (error) {
+      showMessage("feedMessage", "Impossible de lire cette photo.");
+    }
+  };
+
+  function postImage(path) {
+    const img = make("img", "postphoto");
+    img.alt = "Photo publiée";
+    img.loading = "lazy";
+    const known = postLinks.get(path);
+    if (known && known.until > Date.now()) img.src = known.url;
+    else client.storage.from("posts").createSignedUrl(path, 3600).then(({ data, error }) => {
+      if (error) return void (img.alt = "Photo indisponible");
+      postLinks.set(path, { url: data.signedUrl, until: Date.now() + 3500000 });
+      img.src = data.signedUrl;
+    });
+    return img;
+  }
+
   handleForm("postForm", "feedMessage", null, async () => {
     const content = $("postText").value.trim();
-    if (!content) return;
-    check(await client.from("posts").insert({ topic: "Pensées", content, bg: theme_ }));
+    if (!content && !postPhoto) return;
+    if (!postPhoto) check(await client.from("posts").insert({ topic: "Pensées", content, bg: theme_ }));
+    else {
+      const path = `${me.id}/${Date.now()}.jpg`;
+      const up = await client.storage.from("posts").upload(path, postPhoto, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      // "📷" : photo sans légende (le texte reste obligatoire dans la base)
+      const { error } = await client.from("posts")
+        .insert({ topic: "Pensées", content: content || "📷", bg: 0, image_path: path });
+      if (error) {
+        await client.storage.from("posts").remove([path]);
+        throw error;
+      }
+      clearPostPhoto();
+    }
     $("postText").value = "";
     chooseBg(0);
     await loadFeed();
