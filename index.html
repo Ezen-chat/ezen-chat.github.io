@@ -2362,6 +2362,24 @@ Object.entries(links).forEach(([id, page]) => {
     $("storyRow").replaceChildren(...items);
   }
 
+  // toucher la miniature d'une réponse rouvre la story, tant qu'elle existe
+  async function reopenStory(id) {
+    clearMessage("chatMessage");
+    const chat = friend;
+    const { data: story, error } = await client.from("stories").select("*").eq("id", id).maybeSingle();
+    if (friend !== chat) return;
+    if (error) return showMessage("chatMessage", "Erreur : " + error.message);
+    if (!story || Date.now() - new Date(story.created_at) >= 86400000)
+      return showMessage("chatMessage", "Cette story n’est plus disponible.");
+    const mine = story.user_id === me.id;
+    const person = mine
+      ? (await client.from("profiles").select("id, username, avatar_path").eq("id", me.id).single()).data
+      : chat;
+    if (friend !== chat || !person || person.id !== story.user_id) return;
+    document.activeElement?.blur();
+    openStories([story], person, mine ? "Ma story" : person.username, true);
+  }
+
   function openStories(list, person, label, friendly) {
     queue = list;
     position = 0;
@@ -2890,10 +2908,11 @@ Object.entries(links).forEach(([id, page]) => {
     const person = { id: to }, label = "Réponse à ta story : " + text;
     try {
       // une miniature de la story accompagne la réponse
+      const storyId = queue[position]?.id;
       const thumb = await storyThumb();
       let sent = false;
       if (thumb) {
-        try { await sendFile(person, thumb, "image/jpeg", "jpg", "image_path", label.replaceAll("|", "/")); sent = true; }
+        try { await sendFile(person, thumb, "image/jpeg", "s" + storyId + ".jpg", "image_path", label.replaceAll("|", "/")); sent = true; }
         catch {}   // à défaut, la réponse part en texte
       }
       if (!sent) ({ error } = await client.from("messages")
@@ -4612,6 +4631,8 @@ Object.entries(links).forEach(([id, page]) => {
         reply.className = "text answer";
         reply.textContent = answer[1];
         img.alt = "Story";
+        const linked = /\.s([\w-]+)\.jpg$/.exec(m.image_path);
+        if (linked) img.onclick = (e) => { e.stopPropagation(); reopenStory(linked[1]); };
         div.prepend(about);
         div.append(reply);
       }
