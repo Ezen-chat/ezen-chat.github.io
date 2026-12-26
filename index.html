@@ -1106,6 +1106,26 @@ html body #e2e h2{font-size:24px;margin-bottom:10px}
 html body #e2e p{color:#cbc6d6;font-size:14px;line-height:1.5;margin-bottom:16px}
 html body #e2e strong{display:block;text-align:center;font:800 20px/1.4 ui-monospace,monospace;background:var(--encre);border-radius:10px;padding:14px 6px;margin-bottom:12px;user-select:all}
 html body #e2eNote{align-self:center;width:auto;margin:8px 0 0;padding:4px 10px;background:#0006;font-size:11.5px;font-weight:500;color:#cbc6d6}
+html body #mod{position:fixed;inset:0;z-index:45;overflow-y:auto;background:var(--encre)}
+html body #mod[hidden],html body #profile .menurow[hidden]{display:none}
+html body #mod>div{max-width:480px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 20px 40px}
+html body #modClose{width:auto;padding:10px 18px;background:var(--ardoise)}
+html body #mod h2{font-size:34px;margin:12px 0}
+html body #mod article{border-top:1px solid var(--trait);padding:16px 0}
+html body #mod p{color:#cbc6d6;margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+html body #mod img{display:block;width:100%;border-radius:4px 40px 4px 4px;margin:8px 0}
+/* stories : la vraie photo en couverture */
+html body #members[data-tab=stories] #storyRow button.covered .avatar{background:var(--cover) center/cover!important;color:transparent;font-size:0}
+html body #members[data-tab=stories] #storyRow button.covered .avatar img{visibility:hidden}
+/* stories : lecture dans un cadre, réponse en dessous */
+html body #viewer{background:var(--encre)}
+html body #viewerImage,html body #viewerVideo{top:calc(env(safe-area-inset-top) + 74px);bottom:calc(env(safe-area-inset-bottom) + 130px);left:8px;right:8px;
+  width:calc(100% - 16px);height:calc(100% - 204px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:16px 56px 16px 16px;background:#0007}
+html body #viewerImage:not([hidden]){animation:fondu .25s ease}
+@keyframes fondu{from{opacity:0;transform:scale(1.03)}}
+html body #viewerHead{background:none;text-shadow:none}
+html body #storyReply{background:none}
+html body #storyProgress{height:4px}
 </style>
 </head>
 
@@ -1588,6 +1608,7 @@ Object.entries(links).forEach(([id, page]) => {
 </script>
 
 <div id="e2e" role="dialog" aria-modal="true" hidden><div></div></div>
+<div id="mod" role="dialog" aria-modal="true" hidden><div><button type="button" id="modClose">Fermer</button><h2>Modération</h2><div id="modList"></div></div></div>
 <div id="legal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden><div>
   <button type="button" id="legalClose">Fermer</button>
   <h2 id="legalTitle">Confidentialité et règles</h2>
@@ -1595,7 +1616,7 @@ Object.entries(links).forEach(([id, page]) => {
   <div class="short"><h3>L’essentiel</h3><ul>
     <li>Tes données servent à faire fonctionner EZEN. Elles ne sont pas vendues, et il n’y a pas de publicité.</li>
     <li>« Public » est visible par tous les inscrits, « Privé » par tes amis.</li>
-    <li>Les textes des discussions à deux sont chiffrés de bout en bout quand les deux personnes ont activé le chiffrement. Les photos, vidéos, vocaux, stickers et groupes ne le sont pas encore.</li>
+    <li>Les textes, photos et vidéos des discussions à deux sont chiffrés de bout en bout quand les deux personnes ont activé le chiffrement. Les vocaux, stickers, groupes, stories et publications ne le sont pas.</li>
     <li>Respecte les autres. Les abus peuvent entraîner la suppression du compte.</li>
   </ul><p>Touche un titre pour lire le détail.</p></div>
 <details><summary>1. À propos d’EZEN</summary><p>EZEN est un service de discussion et de partage créé et géré par Orlando Degre.</p><p>Cette page explique quelles informations sont enregistrées, pourquoi, et les règles à respecter. En créant un compte ou en utilisant EZEN, tu les acceptes.</p><p>Pour toute question ou demande : <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>.</p></details>
@@ -1604,8 +1625,8 @@ Object.entries(links).forEach(([id, page]) => {
 <details><summary>4. Les informations de fonctionnement</summary><ul><li>tes amis, invitations, groupes et blocages</li><li>tes flammes, badges et thèmes de discussion</li><li>ta dernière connexion et l’indication que tu écris</li><li>tes réglages et tes signalements</li><li>les informations techniques des notifications, si tu les actives</li></ul></details>
 <details><summary>5. Pourquoi ces informations</summary><ul><li>créer et protéger ton compte</li><li>acheminer tes messages et afficher tes publications</li><li>faire fonctionner les flammes, les stories et les notifications</li><li>traiter les signalements, empêcher les abus et corriger les pannes</li></ul><p>Elles ne sont pas vendues et ne servent pas à afficher de la publicité.</p></details>
 <details><summary>6. Où sont gardées tes données</summary><p>Elles sont gardées sur des serveurs fournis par des prestataires techniques. Certains éléments de l’application sont aussi chargés depuis des services externes.</p><p>Ces prestataires peuvent recevoir des informations techniques comme ton adresse IP, et tes données peuvent être traitées hors de ton pays.</p></details>
-<details><summary>7. Qui voit quoi</summary><ul><li>Publication « Public » : toutes les personnes inscrites sur EZEN.</li><li>Publication « Privé » : toi et tes amis.</li><li>Discussions : les participants. Les photos, vidéos, vocaux, stickers et messages de groupe restent techniquement accessibles à Orlando Degre.</li><li>Présence en ligne et badges : selon tes réglages dans Profil.</li></ul><p>Toute personne qui voit un contenu peut en faire une capture d’écran ou le recopier. EZEN ne peut pas l’empêcher.</p></details>
-<details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles dans la base de données.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Les messages envoyés avant l’activation restent non chiffrés.</li><li>Ne sont pas chiffrés : photos, vidéos, vocaux, stickers, groupes, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Ton code de récupération permet de relire tes messages sur un autre appareil. EZEN ne le connaît pas et ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par Orlando Degre. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
+<details><summary>7. Qui voit quoi</summary><ul><li>Publication « Public » : toutes les personnes inscrites sur EZEN.</li><li>Publication « Privé » : toi et tes amis.</li><li>Discussions : les participants. Les vocaux, stickers, messages de groupe et stories restent techniquement accessibles à Orlando Degre.</li><li>Un contenu signalé, même « Privé », peut être consulté et retiré par Orlando Degre pour la modération.</li><li>Présence en ligne et badges : selon tes réglages dans Profil.</li></ul><p>Toute personne qui voit un contenu peut en faire une capture d’écran ou le recopier. EZEN ne peut pas l’empêcher.</p></details>
+<details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes, photos et vidéos de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles sur les serveurs.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Ce qui a été envoyé avant reste non chiffré.</li><li>Ne sont pas chiffrés : vocaux, stickers, groupes, stories, publications de Découvrir, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Ton code de récupération permet de relire tes messages sur un autre appareil. EZEN ne le connaît pas et ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par Orlando Degre. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
 <details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures.</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
 <details><summary>10. Tes choix et tes droits</summary><ul><li>modifier ton profil et tes réglages</li><li>supprimer tes messages et publications</li><li>bloquer ou signaler une personne</li><li>désactiver les notifications</li></ul><p>Pour supprimer ton compte, obtenir une copie de tes données, les corriger ou t’opposer à leur utilisation, écris à <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>. On pourra te demander de prouver que le compte est à toi.</p></details>
 <details><summary>11. Les règles de la communauté</summary><p>Il est interdit :</p><ul><li>de harceler, menacer, humilier ou tenir des propos haineux</li><li>de publier un contenu sexuel ou violent, ou qui met un mineur en danger</li><li>de publier la photo ou les informations de quelqu’un sans son accord</li><li>de se faire passer pour une autre personne</li><li>d’arnaquer, d’envoyer du spam ou des liens dangereux</li><li>de tenter d’accéder au compte d’autrui ou de perturber le service</li><li>de publier ce que tu n’as pas le droit de partager</li></ul><p>Un contenu ou un compte qui ne respecte pas ces règles peut être supprimé ou bloqué. Les faits graves peuvent être signalés aux autorités.</p></details>
@@ -2204,15 +2225,34 @@ Object.entries(links).forEach(([id, page]) => {
     return data.signedUrl;
   }
 
-  // télécharge une photo à l'avance
-  async function preload(story) {
-    if (!story || isVideo(story.path)) return;
-    const url = await storyUrl(story.path);
-    if (!url || preloaded.has(url)) return;
-    const img = new Image();
-    img.onerror = () => preloaded.delete(url);
-    img.src = url;
-    preloaded.set(url, img);
+  // une photo vue est gardée 24 h sur l'appareil : elle n'est plus retéléchargée
+  function storyPhoto(path) {
+    if (!preloaded.has(path)) preloaded.set(path, (async () => {
+      const key = location.origin + "/story-cache/" + path;
+      let cache = null, hit = null;
+      try { cache = await caches.open("ezen-stories"); hit = await cache.match(key); } catch {}
+      if (hit) return URL.createObjectURL(await hit.blob());
+      const { data, error } = await client.storage.from("stories").download(path);
+      if (error || !data?.size) { preloaded.delete(path); return null; }
+      cache?.put(key, new Response(data, { headers: { "x-ezen-time": String(Date.now()) } })).catch(() => {});
+      return URL.createObjectURL(data);
+    })().catch(() => { preloaded.delete(path); return null; }));
+    return preloaded.get(path);
+  }
+  async function cleanStoryCache() {
+    try {
+      const cache = await caches.open("ezen-stories");
+      for (const request of await cache.keys()) {
+        const hit = await cache.match(request);
+        if (Date.now() - Number(hit.headers.get("x-ezen-time")) > 86400000) await cache.delete(request);
+      }
+    } catch {}
+  }
+  cleanStoryCache();
+
+  // télécharge à l'avance
+  function preload(story) {
+    if (story && !isVideo(story.path)) storyPhoto(story.path);
   }
 
   async function loadStories() {
@@ -2254,12 +2294,19 @@ Object.entries(links).forEach(([id, page]) => {
       if (person.id !== me.id && !contacts.has(person.id)) return;
       const theirs = list.data.filter(x => x.user_id === person.id && fresh(x));
       if (!theirs.length) return;
-      preload(theirs[0]);
       const avatar = document.createElement("span");
       avatar.className = "avatar";
       setAvatar(avatar, person);
       const label = person.id === me.id ? "Ma story" : person.username;
-      items.push(circle(label, avatar, () => openStories(theirs, person, label)));
+      const item = circle(label, avatar, () => openStories(theirs, person, label));
+      const cover = [...theirs].reverse().find(x => !isVideo(x.path));
+      if (cover) storyPhoto(cover.path).then(url => {
+        if (!url) return;
+        item.style.setProperty("--cover", 'url("' + url + '")');
+        item.classList.add("covered");
+      });
+      preload(theirs[0]);
+      items.push(item);
     });
     $("storyRow").replaceChildren(...items);
   }
@@ -2279,6 +2326,7 @@ Object.entries(links).forEach(([id, page]) => {
     $("storyReplyInput").value = "";
     $("replySent").hidden = true;
     $("viewer").hidden = false;
+    list.slice(0, 5).forEach(preload);
     showStory();
   }
 
@@ -2371,7 +2419,7 @@ Object.entries(links).forEach(([id, page]) => {
     when.textContent = day(story.created_at) + " à " + hour(story.created_at);
     $("viewerName").replaceChildren(author.label, when);
     $("viewer").classList.add("loading");
-    const url = await storyUrl(story.path);
+    const url = isVideo(story.path) ? await storyUrl(story.path) : await storyPhoto(story.path);
     if (queue[position] !== story) return;
     if (!url) { closeStory(); return showMessage("membersMessage", "Story indisponible."); }
     const seen = () => {
@@ -2415,13 +2463,14 @@ Object.entries(links).forEach(([id, page]) => {
         frame = requestAnimationFrame(tick);
       };
       image.onerror = () => {
-        storyLinks.delete(story.path);
+        preloaded.delete(story.path);
         closeStory();
         showMessage("membersMessage", "La photo n'a pas pu se charger. Réessaie.");
       };
       image.src = url;
     }
     preload(queue[position + 1]);
+    preload(queue[position + 2]);
   }
 
   function nextStory() {
@@ -2461,6 +2510,7 @@ Object.entries(links).forEach(([id, page]) => {
   // CHIFFREMENT DE BOUT EN BOUT (textes des discussions à deux)
   const E2E = (() => {
     let state = "off", mine = null, ready = Promise.resolve(), newCode = null;
+    const media = new Map();   // fichier chiffré -> sa clé (gardée en mémoire seulement)
     const enc = new TextEncoder(), dec = new TextDecoder(), curve = { name: "ECDH", namedCurve: "P-256" };
     const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     const raw = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -2551,9 +2601,35 @@ Object.entries(links).forEach(([id, page]) => {
           m.content = dec.decode(await crypto.subtle.decrypt(
             { name: "AES-GCM", iv: raw(iv), additionalData: enc.encode(m.sender_id + ">" + m.recipient_id) },
             await shared(sent ? to : from), raw(data)));
-        } catch { m.content = "🔒 Message chiffré illisible sur cet appareil"; }
+          const path = m.image_path || m.video_path;
+          if (path && m.content.startsWith("ezm1|")) {
+            const [, key, fileIv, type, label] = m.content.split("|");
+            media.set(path, { key, iv: fileIv, type });
+            m.content = label;
+          }
+        } catch {
+          if (m.image_path || m.video_path) media.set(m.image_path || m.video_path, null);
+          m.content = "🔒 Message chiffré illisible sur cet appareil";
+        }
       }));
       return list;
+    }
+
+    // photo ou vidéo : une clé neuve par fichier, transmise dans le message chiffré
+    async function sealFile(to, blob, type, label) {
+      await ready;
+      if (state === "off" || !(await peerKey(to))) return null;
+      const key = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const aes = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]);
+      const content = await seal(to, ["ezm1", b64(key), b64(iv), type, label].join("|"));
+      if (!content.startsWith("ez1:")) throw new Error("chiffrement impossible, réessaie");
+      const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, await blob.arrayBuffer());
+      return { content, blob: new Blob([sealed], { type }) };
+    }
+    async function openFile(path, blob) {
+      const file = media.get(path);
+      const aes = await crypto.subtle.importKey("raw", raw(file.key), "AES-GCM", false, ["decrypt"]);
+      return new Blob([await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(file.iv) }, aes, await blob.arrayBuffer())], { type: file.type });
     }
 
     async function note() {
@@ -2566,7 +2642,7 @@ Object.entries(links).forEach(([id, page]) => {
       try { theirs = await peerKey(chat.id); } catch { return; }
       if (friend !== chat) return;
       box.textContent = state !== "ready" ? "Chiffrement non activé sur cet appareil. Toucher pour l’activer"
-        : theirs ? "Textes chiffrés de bout en bout"
+        : theirs ? "Textes, photos et vidéos chiffrés de bout en bout"
         : "Pas encore chiffré : " + chat.username + " doit ouvrir la nouvelle version d’EZEN";
       box.hidden = false;
     }
@@ -2626,7 +2702,7 @@ Object.entries(links).forEach(([id, page]) => {
     }
     function dialog() {
       if (state === "ready") return show("Chiffrement activé",
-        "Les textes de tes discussions à deux sont chiffrés quand l’autre personne a aussi activé le chiffrement. Les photos, vidéos, vocaux, stickers et groupes ne le sont pas encore.",
+        "Les textes, photos et vidéos de tes discussions à deux sont chiffrés quand l’autre personne a aussi activé le chiffrement. Les vocaux, stickers et groupes ne le sont pas encore.",
         button("Fermer", async () => { $("e2e").hidden = true; }, "secondary"));
       if (state === "none") return create();
       if (state !== "locked") return show("Chiffrement indisponible", "Vérifie ta connexion puis recharge la page.", later());
@@ -2650,7 +2726,7 @@ Object.entries(links).forEach(([id, page]) => {
         }, "secondary"), later());
     }
 
-    return { start, seal, open, note, dialog: async () => { await ready; if (state !== "off") dialog(); } };
+    return { start, seal, sealFile, openFile, open, note, encrypted: (path) => media.has(path), readable: (path) => !!media.get(path), dialog: async () => { await ready; if (state !== "off") dialog(); } };
   })();
 
   async function replyStory(text) {
@@ -3299,6 +3375,83 @@ Object.entries(links).forEach(([id, page]) => {
   e2eRow.onclick = () => E2E.dialog();
   $("logoutButton").before(e2eRow);
 
+  // MODÉRATION : visible seulement par le compte inscrit dans ezen_admins
+  (() => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "menurow";
+    row.textContent = "Modération";
+    row.hidden = true;
+    $("logoutButton").before(row);
+    document.querySelectorAll('[data-go="profile"]').forEach(el => el.addEventListener("click", async () => {
+      row.hidden = true;
+      const { data } = await client.rpc("mod_is_admin");
+      row.hidden = data !== true;
+    }));
+    const list = $("modList");
+    const info = (text) => { const p = document.createElement("p"); p.textContent = text; return p; };
+    const button = (label, className, run) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.className = className;
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await run(); } catch (error) { alert("Erreur : " + error.message); b.disabled = false; }
+      };
+      return b;
+    };
+    const call = async (name, args) => {
+      const result = await client.rpc(name, args);
+      if (result.error) throw result.error;
+      return result.data;
+    };
+    async function load() {
+      list.replaceChildren(info("Chargement..."));
+      let data;
+      try { data = await call("mod_list"); } catch (error) { return list.replaceChildren(info("Erreur : " + error.message)); }
+      const cards = [];
+      for (const item of data.contents) {
+        const card = document.createElement("article");
+        const title = document.createElement("h3");
+        title.textContent = (item.kind === "post" ? "Publication de " : "Commentaire de ") + item.author;
+        card.append(title, info(item.text),
+          info(item.total + (item.total > 1 ? " signalements" : " signalement")));
+        if (item.image_path) {
+          const img = document.createElement("img");
+          img.alt = "Photo signalée";
+          client.storage.from("posts").createSignedUrl(item.image_path, 600)
+            .then(({ data }) => { if (data) img.src = data.signedUrl; });
+          card.append(img);
+        }
+        card.append(
+          button("Retirer ce contenu", "", async () => {
+            if (!confirm("Retirer définitivement ce contenu ?")) return load();
+            // la photo d'abord, tant que la publication existe encore
+            if (item.image_path) {
+              const removed = await client.storage.from("posts").remove([item.image_path]);
+              if (removed.error) throw removed.error;
+            }
+            await call("mod_delete", { p_kind: item.kind, p_id: item.id });
+            await load();
+          }),
+          button("Garder", "secondary", async () => { await call("mod_keep", { p_kind: item.kind, p_id: item.id }); await load(); }));
+        cards.push(card);
+      }
+      for (const person of data.users) {
+        const card = document.createElement("article");
+        const title = document.createElement("h3");
+        title.textContent = "Compte signalé : " + person.username;
+        card.append(title, ...person.reasons.map(info),
+          button("Classer", "secondary", async () => { await call("mod_keep", { p_kind: "user", p_id: person.id }); await load(); }));
+        cards.push(card);
+      }
+      list.replaceChildren(...(cards.length ? cards : [info("Aucun signalement à traiter.")]));
+    }
+    row.onclick = () => { $("mod").hidden = false; load(); };
+    $("modClose").onclick = () => { $("mod").hidden = true; };
+  })();
+
   // CONTACTS ET INVITATIONS
   const hour = (d) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const day = (d) => {
@@ -3625,13 +3778,19 @@ Object.entries(links).forEach(([id, page]) => {
 
   async function sendFile(chat, blob, type, extension, column, content, extra) {
     const path = `${me.id}/${chat.id}/${Date.now()}.${extension}`;
-    const up = await client.storage.from("chat").upload(path, blob, { contentType: type });
+    let file = blob;
+    if (!chat.group && (column === "image_path" || column === "video_path") && !extra?.sticker) {
+      const sealed = await E2E.sealFile(chat.id, blob, type, content);
+      if (sealed) ({ blob: file, content } = sealed);
+    }
+    const up = await client.storage.from("chat").upload(path, file, { contentType: type });
     if (up.error) throw up.error;
     const { data, error } = await client.from("messages")
       .insert({ ...target(chat), content, [column]: path, ...extra,
         ...(replying && friend === chat && { reply_to: replying }) })
       .select().single();
     if (error) throw error;
+    await E2E.open([data]);
     if (friend === chat) { cancelReply(); addBubble(data); }
   }
 
@@ -3854,6 +4013,15 @@ Object.entries(links).forEach(([id, page]) => {
 
   async function showImage(img, path) {
     let url = signed.get(path);
+    if (!url && E2E.encrypted(path)) {
+      try {
+        if (!E2E.readable(path)) throw 0;
+        const file = await client.storage.from("chat").download(path);
+        if (file.error) throw file.error;
+        url = URL.createObjectURL(await E2E.openFile(path, file.data));
+        signed.set(path, url);
+      } catch { img.alt = "Fichier chiffré illisible"; return; }
+    }
     if (!url) {
       const { data, error } = await client.storage.from("chat").createSignedUrl(path, 3600);
       if (error) { img.alt = "Photo indisponible"; return; }
