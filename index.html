@@ -1533,7 +1533,7 @@ html body #storyChoice button{margin:12px 0 0}
       <button type="button" id="viewerDelete">Supprimer</button>
       <button type="button" id="viewerClose" aria-label="Fermer">✕</button></div>
     <img id="viewerImage" alt="Story">
-    <video id="viewerVideo" playsinline hidden></video>
+    <video id="viewerVideo" playsinline hidden crossorigin="anonymous"></video>
     <button type="button" id="viewerSound" hidden></button>
     <button type="button" id="viewerViews" hidden></button>
     <div id="viewsList" hidden></div>
@@ -2865,15 +2865,39 @@ Object.entries(links).forEach(([id, page]) => {
     return { reset: () => { startedFor = null; password = null; newCode = null; $("e2e").hidden = true; }, remember: (value) => { password = value; }, deleteDialog, forget, start, seal, sealFile, openFile, open, note, encrypted: (path) => media.has(path), readable: (path) => !!media.get(path), dialog: async () => { await ready; if (state !== "off") dialog(); } };
   })();
 
+  // copie réduite de ce qui est à l'écran (photo, ou image de la vidéo)
+  async function storyThumb() {
+    try {
+      const story = queue[position];
+      const media = isVideo(story.path) ? $("viewerVideo") : $("viewerImage");
+      const w = media.videoWidth || media.naturalWidth, h = media.videoHeight || media.naturalHeight;
+      if (!w || !h) return null;
+      const scale = Math.min(1, 480 / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      canvas.getContext("2d").drawImage(media, 0, 0, canvas.width, canvas.height);
+      return await new Promise(ok => canvas.toBlob(ok, "image/jpeg", .8));
+    } catch { return null; }
+  }
+
   async function replyStory(text) {
     const to = author?.id;
     if (!text || !to || to === me.id || sendingReply) return false;
     sendingReply = true;
     const note = $("replySent");
     let error = null;
+    const person = { id: to }, label = "Réponse à ta story : " + text;
     try {
-      const content = await E2E.seal(to, "Réponse à ta story : " + text);
-      ({ error } = await client.from("messages").insert({ recipient_id: to, content }));
+      // une miniature de la story accompagne la réponse
+      const thumb = await storyThumb();
+      let sent = false;
+      if (thumb) {
+        try { await sendFile(person, thumb, "image/jpeg", "jpg", "image_path", label.replaceAll("|", "/")); sent = true; }
+        catch {}   // à défaut, la réponse part en texte
+      }
+      if (!sent) ({ error } = await client.from("messages")
+        .insert({ recipient_id: to, content: await E2E.seal(to, label) }));
     } catch (e) { error = e; }
     sendingReply = false;
     note.textContent = error ? "Erreur : " + error.message : "Réponse envoyée ✓";
@@ -4513,7 +4537,8 @@ Object.entries(links).forEach(([id, page]) => {
       loaded.set(m.id, m);
       if (m.once) paintOnce(div.querySelector(".once"), m);
       const text = div.querySelector(".text");
-      if (text) text.textContent = m.content;
+      if (text) text.textContent = text.classList.contains("answer")
+        ? m.content.replace(/^Réponse à ta story : /, "") : m.content;
       const time = div.querySelector("time");
       time.textContent = stamp(m);
       time.classList.toggle("read", mine && !!m.read_at);
@@ -4578,6 +4603,18 @@ Object.entries(links).forEach(([id, page]) => {
       img.onload = toBottom;
       showImage(img, m.image_path);
       div.append(img);
+      const answer = /^Réponse à ta story : ([\s\S]*)$/.exec(m.content || "");
+      if (answer) {
+        div.classList.add("storyanswer");
+        const about = document.createElement("small");
+        about.textContent = mine ? "Tu as répondu à sa story" : "A répondu à ta story";
+        const reply = document.createElement("span");
+        reply.className = "text answer";
+        reply.textContent = answer[1];
+        img.alt = "Story";
+        div.prepend(about);
+        div.append(reply);
+      }
     } else if (m.video_path) {
       const video = document.createElement("video");
       video.controls = true;
@@ -5225,5 +5262,10 @@ html body #onceButton[hidden],#onceViewer[hidden]{display:none}
   }, { passive: true });
 })();
 </script>
+<style>
+html body .bubble.storyanswer small{display:block;opacity:.75;font-size:12px;margin-bottom:4px}
+html body .bubble.storyanswer img{display:block;width:110px;height:170px;object-fit:cover;border-radius:14px;margin-bottom:6px}
+html body .bubble.storyanswer .text{display:block}
+</style>
 </body>
 </html>
