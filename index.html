@@ -1291,6 +1291,7 @@ html body #storyProgress{height:4px}
     </div>
     <div class="panel" id="blockedPanel" hidden><h3>Personnes bloquées</h3><div id="blockedList"></div></div>
     <button class="secondary" id="logoutButton">Se déconnecter</button>
+    <button type="button" class="link" id="deleteAccountButton" style="display:block;margin:6px auto 0;color:#ff6b85">Supprimer mon compte</button>
   </section>
 
   <!-- DISCUSSIONS -->
@@ -1626,9 +1627,9 @@ Object.entries(links).forEach(([id, page]) => {
 <details><summary>5. Pourquoi ces informations</summary><ul><li>créer et protéger ton compte</li><li>acheminer tes messages et afficher tes publications</li><li>faire fonctionner les flammes, les stories et les notifications</li><li>traiter les signalements, empêcher les abus et corriger les pannes</li></ul><p>Elles ne sont pas vendues et ne servent pas à afficher de la publicité.</p></details>
 <details><summary>6. Où sont gardées tes données</summary><p>Elles sont gardées sur des serveurs fournis par des prestataires techniques. Certains éléments de l’application sont aussi chargés depuis des services externes.</p><p>Ces prestataires peuvent recevoir des informations techniques comme ton adresse IP, et tes données peuvent être traitées hors de ton pays.</p></details>
 <details><summary>7. Qui voit quoi</summary><ul><li>Publication « Public » : toutes les personnes inscrites sur EZEN.</li><li>Publication « Privé » : toi et tes amis.</li><li>Discussions : les participants. Les vocaux, stickers, messages de groupe et stories restent techniquement accessibles à Orlando Degre.</li><li>Un contenu signalé, même « Privé », peut être consulté et retiré par Orlando Degre pour la modération.</li><li>Présence en ligne et badges : selon tes réglages dans Profil.</li></ul><p>Toute personne qui voit un contenu peut en faire une capture d’écran ou le recopier. EZEN ne peut pas l’empêcher.</p></details>
-<details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes, photos et vidéos de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles sur les serveurs.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Ce qui a été envoyé avant reste non chiffré.</li><li>Ne sont pas chiffrés : vocaux, stickers, groupes, stories, publications de Découvrir, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Ton code de récupération permet de relire tes messages sur un autre appareil. EZEN ne le connaît pas et ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par Orlando Degre. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
+<details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes, photos et vidéos de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles sur les serveurs.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Ce qui a été envoyé avant reste non chiffré.</li><li>Ne sont pas chiffrés : vocaux, stickers, groupes, stories, publications de Découvrir, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Une copie de ta clé, protégée par ton mot de passe, permet de relire tes messages quand tu te connectes sur un autre appareil. Choisis un mot de passe solide.</li><li>Ton code personnel sert à confirmer la suppression du compte, et à récupérer tes anciens messages si la copie par mot de passe ne suffit pas. EZEN ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par Orlando Degre. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
 <details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures.</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
-<details><summary>10. Tes choix et tes droits</summary><ul><li>modifier ton profil et tes réglages</li><li>supprimer tes messages et publications</li><li>bloquer ou signaler une personne</li><li>désactiver les notifications</li></ul><p>Pour supprimer ton compte, obtenir une copie de tes données, les corriger ou t’opposer à leur utilisation, écris à <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>. On pourra te demander de prouver que le compte est à toi.</p></details>
+<details><summary>10. Tes choix et tes droits</summary><ul><li>modifier ton profil et tes réglages</li><li>supprimer tes messages et publications</li><li>bloquer ou signaler une personne</li><li>désactiver les notifications</li></ul><p>Tu peux supprimer ton compte depuis Profil, « Supprimer mon compte ». Pour obtenir une copie de tes données, les corriger ou t’opposer à leur utilisation, écris à <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>. On pourra te demander de prouver que le compte est à toi.</p></details>
 <details><summary>11. Les règles de la communauté</summary><p>Il est interdit :</p><ul><li>de harceler, menacer, humilier ou tenir des propos haineux</li><li>de publier un contenu sexuel ou violent, ou qui met un mineur en danger</li><li>de publier la photo ou les informations de quelqu’un sans son accord</li><li>de se faire passer pour une autre personne</li><li>d’arnaquer, d’envoyer du spam ou des liens dangereux</li><li>de tenter d’accéder au compte d’autrui ou de perturber le service</li><li>de publier ce que tu n’as pas le droit de partager</li></ul><p>Un contenu ou un compte qui ne respecte pas ces règles peut être supprimé ou bloqué. Les faits graves peuvent être signalés aux autorités.</p></details>
 <details><summary>12. Tes contenus</summary><p>Tes photos, textes et autres créations restent à toi. Tu autorises EZEN à les enregistrer et à les montrer aux personnes concernées, uniquement pour faire fonctionner le service.</p></details>
 <details><summary>13. Les moins de 18 ans</summary><p>Si tu as moins de 18 ans, utilise EZEN avec l’accord d’un parent ou d’un responsable, et demande de l’aide à un adulte de confiance si quelque chose te met mal à l’aise.</p></details>
@@ -2510,6 +2511,7 @@ Object.entries(links).forEach(([id, page]) => {
   // CHIFFREMENT DE BOUT EN BOUT (textes des discussions à deux)
   const E2E = (() => {
     let state = "off", mine = null, ready = Promise.resolve(), newCode = null;
+    let password = null;       // mot de passe tapé à la connexion, gardé en mémoire le temps d'ouvrir la clé
     const media = new Map();   // fichier chiffré -> sa clé (gardée en mémoire seulement)
     const enc = new TextEncoder(), dec = new TextDecoder(), curve = { name: "ECDH", namedCurve: "P-256" };
     const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -2533,6 +2535,44 @@ Object.entries(links).forEach(([id, page]) => {
       return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base,
         { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     }
+    // copie de la clé protégée par le mot de passe : plus besoin du code à la connexion
+    async function passKey(secret, salt) {
+      const base = await crypto.subtle.importKey("raw", enc.encode(secret), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base,
+        { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    }
+    async function passCopy(pkcs8, secret) {
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await passKey(secret, salt), pkcs8);
+      return { pw_wrapped: b64(sealed), pw_salt: b64(salt), pw_iv: b64(iv) };
+    }
+    function makeCode() {
+      const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const chars = [...crypto.getRandomValues(new Uint8Array(16))].map(n => letters[n % 32]).join("");
+      return chars.match(/.{4}/g).join("-");
+    }
+    async function activate(code) {
+      const pair = await crypto.subtle.generateKey(curve, true, ["deriveBits"]);
+      const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+      const pub = b64(await crypto.subtle.exportKey("raw", pair.publicKey));
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+      const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await codeKey(code, salt), pkcs8);
+      const row = { user_id: me.id, wrapped: b64(wrapped), salt: b64(salt), iv: b64(iv),
+        pw_wrapped: null, pw_salt: null, pw_iv: null };
+      if (password) Object.assign(row, await passCopy(pkcs8, password));
+      let r = await client.from("e2e_secrets").upsert(row);
+      if (r.error) throw r.error;
+      r = await client.from("e2e_keys").upsert({ user_id: me.id, public_key: pub });
+      if (r.error) throw r.error;
+      await keep(pkcs8, pub);
+    }
+    function codeNodes(value) {
+      const code = document.createElement("strong");
+      code.textContent = value;
+      return [code, button("Copier le code", async (b) => { await navigator.clipboard.writeText(value); b.textContent = "Copié"; }, "secondary")];
+    }
+    const CODE_TEXT = "Note-le et garde-le secret. Il te sera demandé seulement si tu veux supprimer ton compte.";
+
     async function keep(pkcs8, pub) {
       mine = { pub, priv: await crypto.subtle.importKey("pkcs8", pkcs8, curve, false, ["deriveBits"]) };
       try { await store("readwrite", s => s.put(mine, me.id)); } catch {}
@@ -2557,8 +2597,12 @@ Object.entries(links).forEach(([id, page]) => {
       return data?.public_key || null;
     }
 
+    let startedFor = null;   // une seule préparation par connexion
     function start() {
+      if (startedFor === me.id) return;
+      startedFor = me.id;
       mine = null;
+      state = "off";
       secrets.clear();
       ready = (async () => {
         const [pub, secret] = await Promise.all([
@@ -2570,9 +2614,25 @@ Object.entries(links).forEach(([id, page]) => {
         let local = null;
         try { local = await store("readonly", s => s.get(me.id)); } catch {}
         if (local && local.pub === pub.data?.public_key) { mine = local; state = "ready"; return; }
-        state = secret.data && pub.data ? "locked" : "none";
-        dialog();
-      })().catch(() => { state = "error"; });
+        if (secret.data && pub.data) {
+          state = "locked";   // aucune fenêtre à l'ouverture
+          const row = secret.data;
+          if (password && row.pw_wrapped) {
+            try {
+              const pkcs8 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(row.pw_iv) },
+                await passKey(password, raw(row.pw_salt)), raw(row.pw_wrapped));
+              await keep(pkcs8, pub.data.public_key);
+            } catch {}   // mot de passe changé depuis : la clé reste verrouillée
+          }
+          return;
+        }
+        // première fois : activé tout seul, le code est montré une seule fois
+        state = "none";
+        const code = makeCode();
+        await activate(code);
+        show("Ton code personnel", CODE_TEXT, ...codeNodes(code),
+          button("J’ai noté mon code", async () => { $("e2e").hidden = true; }));
+      })().catch(() => { if (state !== "none") state = "error"; }).finally(() => { password = null; if (state === "error") startedFor = null; });
     }
 
     // envoyer : chiffré si l'autre a une clé, et jamais en clair par erreur
@@ -2641,7 +2701,7 @@ Object.entries(links).forEach(([id, page]) => {
       let theirs;
       try { theirs = await peerKey(chat.id); } catch { return; }
       if (friend !== chat) return;
-      box.textContent = state !== "ready" ? "Chiffrement non activé sur cet appareil. Toucher pour l’activer"
+      box.textContent = state !== "ready" ? "Messages chiffrés verrouillés sur cet appareil. Toucher pour voir"
         : theirs ? "Textes, photos et vidéos chiffrés de bout en bout"
         : "Pas encore chiffré : " + chat.username + " doit ouvrir la nouvelle version d’EZEN";
       box.hidden = false;
@@ -2676,29 +2736,9 @@ Object.entries(links).forEach(([id, page]) => {
     };
 
     function create() {
-      if (!newCode) {
-        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        const chars = [...crypto.getRandomValues(new Uint8Array(16))].map(n => letters[n % 32]).join("");
-        newCode = chars.match(/.{4}/g).join("-");
-      }
-      const code = document.createElement("strong");
-      code.textContent = newCode;
-      show("Ton code de récupération", "Note-le et garde-le secret. Il sert à relire tes messages sur un autre téléphone. S’il est perdu, personne ne pourra le retrouver.",
-        code,
-        button("Copier le code", async (b) => { await navigator.clipboard.writeText(newCode); b.textContent = "Copié"; }, "secondary"),
-        button("J’ai noté mon code, activer", async () => {
-          const pair = await crypto.subtle.generateKey(curve, true, ["deriveBits"]);
-          const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
-          const pub = b64(await crypto.subtle.exportKey("raw", pair.publicKey));
-          const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-          const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await codeKey(newCode, salt), pkcs8);
-          let r = await client.from("e2e_secrets").upsert({ user_id: me.id, wrapped: b64(wrapped), salt: b64(salt), iv: b64(iv) });
-          if (r.error) throw r.error;
-          r = await client.from("e2e_keys").upsert({ user_id: me.id, public_key: pub });
-          if (r.error) throw r.error;
-          await keep(pkcs8, pub);
-          done();
-        }), later());
+      newCode = newCode || makeCode();
+      show("Ton code personnel", CODE_TEXT, ...codeNodes(newCode),
+        button("J’ai noté mon code, activer", async () => { await activate(newCode); done(); }), later());
     }
     function dialog() {
       if (state === "ready") return show("Chiffrement activé",
@@ -2710,7 +2750,7 @@ Object.entries(links).forEach(([id, page]) => {
       input.placeholder = "XXXX-XXXX-XXXX-XXXX";
       input.autocapitalize = "characters";
       input.autocomplete = "off";
-      show("Retrouve tes messages", "Entre ton code de récupération.", input,
+      show("Retrouve tes messages", "Cet appareil n’a pas encore ta clé. Entre ton code une fois pour relire tes anciens messages.", input,
         button("Débloquer", async () => {
           const { data, error } = await client.from("e2e_secrets").select("*").eq("user_id", me.id).maybeSingle();
           if (error) throw error;
@@ -2719,6 +2759,8 @@ Object.entries(links).forEach(([id, page]) => {
           try { pkcs8 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(data.iv) }, await codeKey(input.value, raw(data.salt)), raw(data.wrapped)); }
           catch { throw new Error("ce code n’est pas le bon"); }
           await keep(pkcs8, pub);
+          if (password) await client.from("e2e_secrets").update(await passCopy(pkcs8, password)).eq("user_id", me.id);
+          password = null;
           done();
         }),
         button("J’ai perdu mon code", async () => {
@@ -2726,7 +2768,45 @@ Object.entries(links).forEach(([id, page]) => {
         }, "secondary"), later());
     }
 
-    return { start, seal, sealFile, openFile, open, note, encrypted: (path) => media.has(path), readable: (path) => !!media.get(path), dialog: async () => { await ready; if (state !== "off") dialog(); } };
+    // SUPPRESSION DU COMPTE : le seul moment où le code est demandé
+    async function deleteDialog(remove) {
+      const { data, error } = await client.from("e2e_secrets").select("*").eq("user_id", me.id).maybeSingle();
+      if (error && !missing(error)) return alert("Erreur : " + error.message);
+      const ask = (byCode) => {
+        const input = document.createElement("input");
+        input.type = byCode ? "text" : "password";
+        input.placeholder = byCode ? "XXXX-XXXX-XXXX-XXXX" : "Ton mot de passe";
+        input.autocomplete = byCode ? "off" : "current-password";
+        if (byCode) input.autocapitalize = "characters";
+        const extra = byCode ? [button("J’ai perdu mon code", async () => ask(false), "secondary")] : [];
+        show("Supprimer mon compte",
+          "Ton profil, tes messages, tes photos, tes publications et les groupes que tu as créés seront effacés pour toujours. " +
+          (byCode ? "Entre ton code pour confirmer." : "Entre ton mot de passe pour confirmer."),
+          input,
+          button("Supprimer définitivement", async () => {
+            if (byCode) {
+              try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(data.iv) }, await codeKey(input.value, raw(data.salt)), raw(data.wrapped)); }
+              catch { throw new Error("ce code n’est pas le bon"); }
+            } else {
+              const check = await client.auth.signInWithPassword({ email: me.email, password: input.value });
+              if (check.error) throw new Error("mot de passe incorrect");
+            }
+            if (!confirm("Dernière confirmation : supprimer ton compte ?")) return;
+            await remove();
+            $("e2e").hidden = true;
+          }),
+          ...extra,
+          button("Annuler", async () => { $("e2e").hidden = true; }, "secondary"));
+      };
+      ask(!!data);
+    }
+    async function forget() {
+      mine = null; newCode = null; password = null; startedFor = null; state = "off";
+      secrets.clear(); media.clear();
+      try { await store("readwrite", s => s.delete(me.id)); } catch {}
+    }
+
+    return { reset: () => { startedFor = null; password = null; newCode = null; $("e2e").hidden = true; }, remember: (value) => { password = value; }, deleteDialog, forget, start, seal, sealFile, openFile, open, note, encrypted: (path) => media.has(path), readable: (path) => !!media.get(path), dialog: async () => { await ready; if (state !== "off") dialog(); } };
   })();
 
   async function replyStory(text) {
@@ -4557,6 +4637,7 @@ Object.entries(links).forEach(([id, page]) => {
       showMessage("signupMessage", "Les deux mots de passe ne correspondent pas.");
       return;
     }
+    E2E.remember(password);
     const { data, error } = await client.auth.signUp({
       email: $("signupEmail").value.trim(),
       password,
@@ -4573,6 +4654,7 @@ Object.entries(links).forEach(([id, page]) => {
   });
 
   handleForm("loginForm", "loginMessage", "Connexion...", async () => {
+    E2E.remember($("loginPassword").value);
     const { data, error } = await client.auth.signInWithPassword({
       email: $("loginEmail").value.trim(),
       password: $("loginPassword").value
@@ -4591,6 +4673,7 @@ Object.entries(links).forEach(([id, page]) => {
   });
 
   handleForm("newForm", "newMessage", "Enregistrement...", async () => {
+    E2E.remember($("newPass").value);
     const { data, error } = await client.auth.updateUser({
       password: $("newPass").value
     });
@@ -4658,6 +4741,12 @@ Object.entries(links).forEach(([id, page]) => {
     // ne plus recevoir les notifications de ce compte sur cet appareil
     await Promise.race([stopPush().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
     const { error } = await client.auth.signOut();
+    leave(error);
+  });
+
+  // vide l'écran après une déconnexion ou une suppression
+  function leave(error) {
+    if (!error) E2E.reset();
     $("timerSheet").hidden = true;
     resetFlame();
     stopRecording(false);
@@ -4675,7 +4764,51 @@ Object.entries(links).forEach(([id, page]) => {
     signed.clear();
     $("chatList").replaceChildren();
     showPage("home");
-  });
+  }
+
+  // efface mes fichiers (photos, vocaux, vidéos, stories, stickers), puis le compte
+  async function deleteAccount() {
+    // d'abord vérifier que la base est prête, pour ne rien effacer à moitié
+    const ready = await client.rpc("delete_my_account", { p_check: true });
+    if (ready.error) throw new Error("la suppression n’est pas encore activée (" + ready.error.message + ")");
+
+    async function all(query) {
+      const rows = [];
+      for (let from = 0; ; from += 500) {
+        const { data, error } = await query().range(from, from + 499);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 500) return rows;
+      }
+    }
+    async function wipe(bucket, paths) {
+      for (let i = 0; i < paths.length; i += 100) {
+        const { error } = await client.storage.from(bucket).remove(paths.slice(i, i + 100));
+        if (error) throw error;
+      }
+    }
+    const sent = await all(() => client.from("messages").select("id, image_path, audio_path, video_path").eq("sender_id", me.id).order("id"));
+    await wipe("chat", sent.flatMap(m => [m.image_path, m.audio_path, m.video_path]).filter(Boolean));
+    const posts = await all(() => client.from("posts").select("id, image_path").eq("user_id", me.id).order("id"));
+    await wipe("posts", posts.map(p => p.image_path).filter(Boolean));
+    const stories = await all(() => client.from("stories").select("id, path").eq("user_id", me.id).order("id"));
+    await wipe("stories", stories.map(x => x.path));
+    const profile = await client.from("profiles").select("avatar_path").eq("id", me.id).single();
+    if (profile.error) throw profile.error;
+    if (profile.data.avatar_path) await wipe("avatars", [profile.data.avatar_path]);
+    const stickers = await client.storage.from("stickers").list(me.id, { limit: 1000 });
+    if (stickers.error) throw stickers.error;
+    await wipe("stickers", stickers.data.map(f => me.id + "/" + f.name));
+
+    await Promise.race([stopPush().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+    const { error } = await client.rpc("delete_my_account", { p_check: false });
+    if (error) throw error;
+    await E2E.forget();
+    await client.auth.signOut({ scope: "local" });
+    leave();
+    alert("Ton compte a été supprimé.");
+  }
+  $("deleteAccountButton").onclick = () => E2E.deleteDialog(deleteAccount);
 
   client.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") recovering = true;
