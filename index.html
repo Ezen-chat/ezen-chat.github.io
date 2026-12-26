@@ -1082,6 +1082,30 @@ html body #audience{display:flex;gap:4px;margin-top:10px;padding:4px;background:
 html body #audience button{flex:1;margin:0;padding:8px;background:none;border-radius:11px;color:var(--gris);font-size:14px}
 html body #audience small{display:block;font-size:11px;font-weight:500}
 html body #audience button[aria-checked=true]{background:var(--papier);color:var(--encre)}
+html body #legal{position:fixed;inset:0;z-index:50;overflow-y:auto;background:var(--encre);text-align:left}
+html body #legal[hidden]{display:none}
+html body #legal>div{max-width:480px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom))}
+html body #legal h2{font-size:34px;line-height:1.1;margin:18px 0 6px}
+html body #legal h3{font-size:19px;margin:26px 0 8px;padding-top:18px;border-top:1px solid var(--trait)}
+html body #legal p,html body #legal li{color:#cbc6d6;line-height:1.6;font-size:15px;margin-bottom:8px}
+html body #legal ul{padding-left:18px}
+html body #legalClose{width:auto;margin:0;padding:10px 18px;background:var(--ardoise)}
+html body .legallink{width:100%;font-size:13px;font-weight:500}
+html body .legallink{display:block;width:auto;margin:4px auto 0;padding:6px 10px;font-size:12px;color:var(--gris);text-decoration:underline}
+html body #legal .short{background:var(--ardoise);border-radius:6px 32px 6px 6px;padding:16px 18px;margin:12px 0 18px}
+html body #legal .short h3{border:0;margin:0 0 10px;padding:0}
+html body #legal details{border-top:1px solid var(--trait)}
+html body #legal summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;padding:16px 0;font:700 16px var(--titre)}
+html body #legal summary::-webkit-details-marker{display:none}
+html body #legal summary::after{content:"+";color:var(--gris)}
+html body #legal details[open] summary::after{content:"–"}
+html body #e2e{position:fixed;inset:0;z-index:40;background:#000c;display:flex;align-items:center;justify-content:center;padding:20px}
+html body #e2e[hidden],html body #e2eNote[hidden]{display:none}
+html body #e2e>div{width:100%;max-width:360px;background:var(--ardoise);border-radius:18px 56px 18px 18px;padding:24px 20px}
+html body #e2e h2{font-size:24px;margin-bottom:10px}
+html body #e2e p{color:#cbc6d6;font-size:14px;line-height:1.5;margin-bottom:16px}
+html body #e2e strong{display:block;text-align:center;font:800 20px/1.4 ui-monospace,monospace;background:var(--encre);border-radius:10px;padding:14px 6px;margin-bottom:12px;user-select:all}
+html body #e2eNote{align-self:center;width:auto;margin:8px 0 0;padding:4px 10px;background:#0006;font-size:11.5px;font-weight:500;color:#cbc6d6}
 </style>
 </head>
 
@@ -1390,6 +1414,7 @@ html body #audience button[aria-checked=true]{background:var(--papier);color:var
     </div>
     
     <div id="timerNote" hidden></div>
+    <button type="button" id="e2eNote" hidden></button>
     <div id="chatList"></div>
     <div id="chatMessage" class="message"></div>
     <div id="typing" hidden><span class="avatar"></span><div><i></i><i></i><i></i></div></div>
@@ -1561,6 +1586,52 @@ Object.entries(links).forEach(([id, page]) => {
   };
 })();
 </script>
+
+<div id="e2e" role="dialog" aria-modal="true" hidden><div></div></div>
+<div id="legal" role="dialog" aria-modal="true" aria-labelledby="legalTitle" hidden><div>
+  <button type="button" id="legalClose">Fermer</button>
+  <h2 id="legalTitle">Confidentialité et règles</h2>
+  <p>Dernière mise à jour : 26 décembre 2026.</p>
+  <div class="short"><h3>L’essentiel</h3><ul>
+    <li>Tes données servent à faire fonctionner EZEN. Elles ne sont pas vendues, et il n’y a pas de publicité.</li>
+    <li>« Public » est visible par tous les inscrits, « Privé » par tes amis.</li>
+    <li>Les textes des discussions à deux sont chiffrés de bout en bout quand les deux personnes ont activé le chiffrement. Les photos, vidéos, vocaux, stickers et groupes ne le sont pas encore.</li>
+    <li>Respecte les autres. Les abus peuvent entraîner la suppression du compte.</li>
+  </ul><p>Touche un titre pour lire le détail.</p></div>
+<details><summary>1. À propos d’EZEN</summary><p>EZEN est un service de discussion et de partage géré par son créateur, appelé ici « l’administrateur ».</p><p>Cette page explique quelles informations sont enregistrées, pourquoi, et les règles à respecter. En créant un compte ou en utilisant EZEN, tu les acceptes.</p><p>Pour toute question ou demande : <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>.</p></details>
+<details><summary>2. Les informations de ton compte</summary><p>À l’inscription et sur ton profil, EZEN enregistre :</p><ul><li>ton adresse e-mail, pour te connecter et réinitialiser ton mot de passe</li><li>ton mot de passe, conservé sous forme chiffrée</li><li>ton pseudo, ta bio et ta photo de profil</li><li>ton code ami</li></ul><p>Choisis un mot de passe unique et ne le donne à personne.</p></details>
+<details><summary>3. Ce que tu envoies et publies</summary><ul><li>les messages, photos, vidéos, messages vocaux et stickers</li><li>les stories et la liste des personnes qui les ont vues</li><li>les pensées et photos de Découvrir, les commentaires et les réactions</li></ul><p>Évite d’envoyer des informations très sensibles : mots de passe, pièces d’identité, coordonnées bancaires.</p></details>
+<details><summary>4. Les informations de fonctionnement</summary><ul><li>tes amis, invitations, groupes et blocages</li><li>tes flammes, badges et thèmes de discussion</li><li>ta dernière connexion et l’indication que tu écris</li><li>tes réglages et tes signalements</li><li>les informations techniques des notifications, si tu les actives</li></ul></details>
+<details><summary>5. Pourquoi ces informations</summary><ul><li>créer et protéger ton compte</li><li>acheminer tes messages et afficher tes publications</li><li>faire fonctionner les flammes, les stories et les notifications</li><li>traiter les signalements, empêcher les abus et corriger les pannes</li></ul><p>Elles ne sont pas vendues et ne servent pas à afficher de la publicité.</p></details>
+<details><summary>6. Où sont gardées tes données</summary><p>Elles sont gardées sur des serveurs fournis par des prestataires techniques. Certains éléments de l’application sont aussi chargés depuis des services externes.</p><p>Ces prestataires peuvent recevoir des informations techniques comme ton adresse IP, et tes données peuvent être traitées hors de ton pays.</p></details>
+<details><summary>7. Qui voit quoi</summary><ul><li>Publication « Public » : toutes les personnes inscrites sur EZEN.</li><li>Publication « Privé » : toi et tes amis.</li><li>Discussions : les participants. Les photos, vidéos, vocaux, stickers et messages de groupe restent techniquement accessibles à l’administrateur.</li><li>Présence en ligne et badges : selon tes réglages dans Profil.</li></ul><p>Toute personne qui voit un contenu peut en faire une capture d’écran ou le recopier. EZEN ne peut pas l’empêcher.</p></details>
+<details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles dans la base de données.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Les messages envoyés avant l’activation restent non chiffrés.</li><li>Ne sont pas chiffrés : photos, vidéos, vocaux, stickers, groupes, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Ton code de récupération permet de relire tes messages sur un autre appareil. EZEN ne le connaît pas et ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par l’administrateur. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
+<details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures.</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
+<details><summary>10. Tes choix et tes droits</summary><ul><li>modifier ton profil et tes réglages</li><li>supprimer tes messages et publications</li><li>bloquer ou signaler une personne</li><li>désactiver les notifications</li></ul><p>Pour supprimer ton compte, obtenir une copie de tes données, les corriger ou t’opposer à leur utilisation, écris à <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>. On pourra te demander de prouver que le compte est à toi.</p></details>
+<details><summary>11. Les règles de la communauté</summary><p>Il est interdit :</p><ul><li>de harceler, menacer, humilier ou tenir des propos haineux</li><li>de publier un contenu sexuel ou violent, ou qui met un mineur en danger</li><li>de publier la photo ou les informations de quelqu’un sans son accord</li><li>de se faire passer pour une autre personne</li><li>d’arnaquer, d’envoyer du spam ou des liens dangereux</li><li>de tenter d’accéder au compte d’autrui ou de perturber le service</li><li>de publier ce que tu n’as pas le droit de partager</li></ul><p>Un contenu ou un compte qui ne respecte pas ces règles peut être supprimé ou bloqué. Les faits graves peuvent être signalés aux autorités.</p></details>
+<details><summary>12. Tes contenus</summary><p>Tes photos, textes et autres créations restent à toi. Tu autorises EZEN à les enregistrer et à les montrer aux personnes concernées, uniquement pour faire fonctionner le service.</p></details>
+<details><summary>13. Les moins de 18 ans</summary><p>Si tu as moins de 18 ans, utilise EZEN avec l’accord d’un parent ou d’un responsable, et demande de l’aide à un adulte de confiance si quelque chose te met mal à l’aise.</p></details>
+<details><summary>14. Sécurité et limites</summary><p>Des mesures sont prises pour protéger les comptes et les données, mais aucun service n’est totalement sûr.</p><p>EZEN peut connaître des pannes, évoluer ou s’arrêter. Garde une copie de ce qui est important pour toi.</p></details>
+<details><summary>15. Changements</summary><p>Ces règles peuvent évoluer. La date en haut de la page indique la dernière version.</p></details>
+</div></div>
+<script>
+(function () {
+  const box = document.getElementById("legal");
+  const open = () => { box.hidden = false; box.scrollTop = 0; };
+  document.getElementById("legalClose").onclick = () => { box.hidden = true; };
+  const link = (text, className) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = className;
+    b.textContent = text;
+    b.onclick = open;
+    return b;
+  };
+  document.getElementById("goLogin").after(link("Confidentialité", "link legallink"));
+  document.getElementById("signupButton").after(link("Tu acceptes les règles d’EZEN", "link legallink"));
+  document.getElementById("logoutButton").before(link("Confidentialité et règles", "menurow"));
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -1671,6 +1742,7 @@ Object.entries(links).forEach(([id, page]) => {
     if (!user) return;
     me = user;
     if (recovering) return showPage("newpassword");
+    E2E.start();
     openMembers();
     listen();
     ping();
@@ -2386,13 +2458,211 @@ Object.entries(links).forEach(([id, page]) => {
   });
   // la réponse arrive dans la discussion avec la personne
   let sendingReply = false;
+  // CHIFFREMENT DE BOUT EN BOUT (textes des discussions à deux)
+  const E2E = (() => {
+    let state = "off", mine = null, ready = Promise.resolve(), newCode = null;
+    const enc = new TextEncoder(), dec = new TextDecoder(), curve = { name: "ECDH", namedCurve: "P-256" };
+    const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const raw = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+    const missing = (e) => e && (e.code === "42P01" || e.code === "PGRST205");
+
+    function store(mode, run) {   // la clé privée reste sur cet appareil
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open("ezen-e2e", 1);
+        open.onupgradeneeded = () => open.result.createObjectStore("keys");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const request = run(open.result.transaction("keys", mode).objectStore("keys"));
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        };
+      });
+    }
+    async function codeKey(code, salt) {
+      const base = await crypto.subtle.importKey("raw", enc.encode(code.toUpperCase().replace(/[^A-Z0-9]/g, "")), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, base,
+        { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    }
+    async function keep(pkcs8, pub) {
+      mine = { pub, priv: await crypto.subtle.importKey("pkcs8", pkcs8, curve, false, ["deriveBits"]) };
+      try { await store("readwrite", s => s.put(mine, me.id)); } catch {}
+      state = "ready";
+    }
+    const secrets = new Map();
+    async function shared(otherPub) {
+      const id = mine.pub + otherPub;
+      if (!secrets.has(id)) {
+        const other = await crypto.subtle.importKey("raw", raw(otherPub), curve, false, []);
+        const bits = await crypto.subtle.deriveBits({ name: "ECDH", public: other }, mine.priv, 256);
+        const base = await crypto.subtle.importKey("raw", bits, "HKDF", false, ["deriveKey"]);
+        secrets.set(id, await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: enc.encode("ezen-e2e-v1") },
+          base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]));
+      }
+      return secrets.get(id);
+    }
+    async function peerKey(id) {
+      const { data, error } = await client.from("e2e_keys").select("public_key").eq("user_id", id).maybeSingle();
+      if (missing(error)) return null;
+      if (error) throw new Error("impossible de vérifier le chiffrement, réessaie");
+      return data?.public_key || null;
+    }
+
+    function start() {
+      mine = null;
+      secrets.clear();
+      ready = (async () => {
+        const [pub, secret] = await Promise.all([
+          client.from("e2e_keys").select("public_key").eq("user_id", me.id).maybeSingle(),
+          client.from("e2e_secrets").select("*").eq("user_id", me.id).maybeSingle()
+        ]);
+        if (missing(pub.error) || missing(secret.error)) return void (state = "off");
+        if (pub.error || secret.error || !window.crypto?.subtle) return void (state = "error");
+        let local = null;
+        try { local = await store("readonly", s => s.get(me.id)); } catch {}
+        if (local && local.pub === pub.data?.public_key) { mine = local; state = "ready"; return; }
+        state = secret.data && pub.data ? "locked" : "none";
+        dialog();
+      })().catch(() => { state = "error"; });
+    }
+
+    // envoyer : chiffré si l'autre a une clé, et jamais en clair par erreur
+    async function seal(to, text) {
+      await ready;
+      if (state === "off") return text;
+      const theirs = await peerKey(to);
+      if (!theirs) return text;
+      if (state !== "ready") {
+        dialog();
+        throw new Error("active d'abord le chiffrement pour écrire à cette personne");
+      }
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(me.id + ">" + to) },
+        await shared(theirs), enc.encode(text));
+      return ["ez1", mine.pub, theirs, b64(iv), b64(sealed)].join(":");
+    }
+    async function open(list) {
+      await ready;
+      await Promise.all((list || []).map(async (m) => {
+        if (!m?.content?.startsWith("ez1:")) return;
+        const [, from, to, iv, data] = m.content.split(":");
+        const sent = m.sender_id === me.id;
+        try {
+          if (!mine || (sent ? from : to) !== mine.pub) throw 0;
+          m.content = dec.decode(await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: raw(iv), additionalData: enc.encode(m.sender_id + ">" + m.recipient_id) },
+            await shared(sent ? to : from), raw(data)));
+        } catch { m.content = "🔒 Message chiffré illisible sur cet appareil"; }
+      }));
+      return list;
+    }
+
+    async function note() {
+      const box = $("e2eNote"), chat = friend;
+      box.hidden = true;
+      if (!chat || chat.group) return;
+      await ready;
+      if (state === "off") return;
+      let theirs;
+      try { theirs = await peerKey(chat.id); } catch { return; }
+      if (friend !== chat) return;
+      box.textContent = state !== "ready" ? "Chiffrement non activé sur cet appareil. Toucher pour l’activer"
+        : theirs ? "Textes chiffrés de bout en bout"
+        : "Pas encore chiffré : " + chat.username + " doit ouvrir la nouvelle version d’EZEN";
+      box.hidden = false;
+    }
+
+    // FENÊTRE
+    function show(title, text, ...nodes) {
+      const card = $("e2e").firstElementChild;
+      const h = document.createElement("h2"), p = document.createElement("p");
+      h.textContent = title;
+      p.textContent = text;
+      card.replaceChildren(h, p, ...nodes);
+      $("e2e").hidden = false;
+    }
+    const button = (label, run, className = "") => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.className = className;
+      b.onclick = async () => {
+        b.disabled = true;
+        try { await run(b); } catch (error) { $("e2e").querySelector("p").textContent = "Erreur : " + error.message; }
+        b.disabled = false;
+      };
+      return b;
+    };
+    const later = () => button("Plus tard", async () => { $("e2e").hidden = true; }, "secondary");
+    const done = () => {
+      $("e2e").hidden = true;
+      newCode = null;
+      if (friend) { loadChat(); note(); } else loadContacts();
+    };
+
+    function create() {
+      if (!newCode) {
+        const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const chars = [...crypto.getRandomValues(new Uint8Array(16))].map(n => letters[n % 32]).join("");
+        newCode = chars.match(/.{4}/g).join("-");
+      }
+      const code = document.createElement("strong");
+      code.textContent = newCode;
+      show("Ton code de récupération", "Note-le et garde-le secret. Il sert à relire tes messages sur un autre téléphone. S’il est perdu, personne ne pourra le retrouver.",
+        code,
+        button("Copier le code", async (b) => { await navigator.clipboard.writeText(newCode); b.textContent = "Copié"; }, "secondary"),
+        button("J’ai noté mon code, activer", async () => {
+          const pair = await crypto.subtle.generateKey(curve, true, ["deriveBits"]);
+          const pkcs8 = await crypto.subtle.exportKey("pkcs8", pair.privateKey);
+          const pub = b64(await crypto.subtle.exportKey("raw", pair.publicKey));
+          const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+          const wrapped = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await codeKey(newCode, salt), pkcs8);
+          let r = await client.from("e2e_secrets").upsert({ user_id: me.id, wrapped: b64(wrapped), salt: b64(salt), iv: b64(iv) });
+          if (r.error) throw r.error;
+          r = await client.from("e2e_keys").upsert({ user_id: me.id, public_key: pub });
+          if (r.error) throw r.error;
+          await keep(pkcs8, pub);
+          done();
+        }), later());
+    }
+    function dialog() {
+      if (state === "ready") return show("Chiffrement activé",
+        "Les textes de tes discussions à deux sont chiffrés quand l’autre personne a aussi activé le chiffrement. Les photos, vidéos, vocaux, stickers et groupes ne le sont pas encore.",
+        button("Fermer", async () => { $("e2e").hidden = true; }, "secondary"));
+      if (state === "none") return create();
+      if (state !== "locked") return show("Chiffrement indisponible", "Vérifie ta connexion puis recharge la page.", later());
+      const input = document.createElement("input");
+      input.placeholder = "XXXX-XXXX-XXXX-XXXX";
+      input.autocapitalize = "characters";
+      input.autocomplete = "off";
+      show("Retrouve tes messages", "Entre ton code de récupération.", input,
+        button("Débloquer", async () => {
+          const { data, error } = await client.from("e2e_secrets").select("*").eq("user_id", me.id).maybeSingle();
+          if (error) throw error;
+          const pub = await peerKey(me.id);
+          let pkcs8;
+          try { pkcs8 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(data.iv) }, await codeKey(input.value, raw(data.salt)), raw(data.wrapped)); }
+          catch { throw new Error("ce code n’est pas le bon"); }
+          await keep(pkcs8, pub);
+          done();
+        }),
+        button("J’ai perdu mon code", async () => {
+          if (confirm("Créer une nouvelle clé ? Les anciens messages chiffrés seront perdus pour toi.")) create();
+        }, "secondary"), later());
+    }
+
+    return { start, seal, open, note, dialog: async () => { await ready; if (state !== "off") dialog(); } };
+  })();
+
   async function replyStory(text) {
     const to = author?.id;
     if (!text || !to || to === me.id || sendingReply) return false;
     sendingReply = true;
     const note = $("replySent");
-    const { error } = await client.from("messages")
-      .insert({ recipient_id: to, content: "Réponse à ta story : " + text });
+    let error = null;
+    try {
+      const content = await E2E.seal(to, "Réponse à ta story : " + text);
+      ({ error } = await client.from("messages").insert({ recipient_id: to, content }));
+    } catch (e) { error = e; }
     sendingReply = false;
     note.textContent = error ? "Erreur : " + error.message : "Réponse envoyée ✓";
     note.hidden = false;
@@ -3021,6 +3291,14 @@ Object.entries(links).forEach(([id, page]) => {
     panel.before(line);
   });
 
+  $("e2eNote").onclick = () => E2E.dialog();
+  const e2eRow = document.createElement("button");
+  e2eRow.type = "button";
+  e2eRow.className = "menurow";
+  e2eRow.textContent = "Chiffrement des messages";
+  e2eRow.onclick = () => E2E.dialog();
+  $("logoutButton").before(e2eRow);
+
   // CONTACTS ET INVITATIONS
   const hour = (d) => new Date(d).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
   const day = (d) => {
@@ -3104,6 +3382,7 @@ Object.entries(links).forEach(([id, page]) => {
     // requête à part : le compte ne dépend pas des 500 derniers messages
     const waiting = await client.from("messages").select("sender_id")
       .eq("recipient_id", me.id).is("read_at", null);
+    await E2E.open(msgs.data);
     if (turn !== loading) return;
     const error = links.error || people.error || code.error || msgs.error || groups.error || members.error;
     if (error) return showMessage("membersMessage", "Erreur : " + error.message);
@@ -3949,6 +4228,8 @@ Object.entries(links).forEach(([id, page]) => {
     const { data, error } = await query.order("id", { ascending: false }).limit(100);
     if (friend !== chat) return;
     if (error) return showMessage("chatMessage", "Erreur : " + error.message);
+    await E2E.open(data);
+    if (friend !== chat) return;
     data.reverse().forEach(addBubble);
     loadReactions();
     markRead();
@@ -4004,6 +4285,7 @@ Object.entries(links).forEach(([id, page]) => {
     themeBest = 0;
     applyTheme(0);
     showPage("chat");
+    E2E.note();
     loadTheme();
     loadTimer();
     loadChat();
@@ -4044,13 +4326,14 @@ Object.entries(links).forEach(([id, page]) => {
           $("notifications").classList.contains("active")) loadContacts();
     };
     channel = client.channel("ezen")
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, (payload) => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, async (payload) => {
         if (payload.eventType === "DELETE") {
           removeBubble(payload.old.id);
           return changed();
         }
         const m = payload.new;
         if (!m?.id) return;
+        await E2E.open([m]);
         if (payload.eventType === "INSERT" && belongs(m) && m.sender_id !== me.id) hideTyping();
         addBubble(m);
         if (payload.eventType === "INSERT") loadFlame();
@@ -4163,17 +4446,22 @@ Object.entries(links).forEach(([id, page]) => {
     const content = $("chatInput").value.trim();
     if (!content) return;
     if (editing) {
+      const id = editing, to = friend;
       const { data, error } = await client.from("messages")
-        .update({ content }).eq("id", editing).select().single();
+        .update({ content: to.group ? content : await E2E.seal(to.id, content) }).eq("id", id).select().single();
       if (error) throw error;
+      await E2E.open([data]);
       cancelReply();
       addBubble(data);
       return;
     }
+    const to = friend, reply = replying;
+    const sealed = to.group ? content : await E2E.seal(to.id, content);
     const { data, error } = await client.from("messages")
-      .insert({ ...target(friend), content, ...(replying && { reply_to: replying }) })
+      .insert({ ...target(to), content: sealed, ...(reply && { reply_to: reply }) })
       .select().single();
     if (error) throw error;
+    await E2E.open([data]);
     $("chatInput").value = "";
     cancelReply();
     addBubble(data);

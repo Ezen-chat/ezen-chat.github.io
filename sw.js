@@ -11,7 +11,8 @@ self.addEventListener("push", (e) => {
     const apple = /iPhone|iPad|Safari/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent);
     if (!apple && open.some(w => w.visibilityState === "visible")) return;
     await self.registration.showNotification(data.title || "EZEN", {
-      body: data.body || "Tu as du nouveau",
+      // un texte chiffré ne s'affiche jamais dans la notification
+      body: (data.body || "").includes("ez1:") ? "Nouveau message chiffré" : data.body || "Tu as du nouveau",
       tag: data.tag, renotify: !!data.tag,
       icon: "icon-192.png", badge: "icon-192.png"
     });
