@@ -1138,6 +1138,20 @@ html body .found strong,html body .found small{display:block;overflow:hidden;whi
 html body .found small{color:var(--gris);font-size:13px}
 html body .found button{width:auto;margin:0;padding:9px 14px;font-size:13px}
 html body .found button:disabled{opacity:.55}
+html body #maker{z-index:35;padding:12px}
+html body #maker .card{max-height:94dvh;overflow-y:auto;padding:18px 16px}
+html body #maker p{margin:4px 0 10px}
+html body #makerCanvas{width:min(100%,240px);aspect-ratio:1;touch-action:none;cursor:move;border-radius:12px;
+  background:repeating-conic-gradient(#ffffff14 0 25%,transparent 0 50%) 0 0/20px 20px}
+html body #maker .zoom{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+html body #makerZoom{flex:1;margin:0;padding:0;background:none}
+html body #maker .choices{display:flex;gap:6px;margin-bottom:8px}
+html body #maker .choices button{flex:1;margin:0;padding:9px 4px;font-size:13px;background:var(--encre)}
+html body #maker .choices button.on{background:var(--violet)}
+html body #maker input[type=text]{margin-bottom:10px;background:var(--encre)}
+html body #chat .bubble.sticker > img.own.cut{object-fit:contain;border-radius:0}
+html body #stickerGrid img[src*=".png"]{object-fit:contain}
+html body #storyChoice button{margin:12px 0 0}
 </style>
 </head>
 
@@ -1475,6 +1489,27 @@ html body .found button:disabled{opacity:.55}
     <input id="stickerFile" type="file" accept="image/*" hidden>
   </div>
 
+  <div id="maker" class="overlay" hidden><div class="card">
+    <h3>Créer un sticker</h3>
+    <p>Glisse la photo pour la placer.</p>
+    <canvas id="makerCanvas" width="320" height="320"></canvas>
+    <label class="zoom">Zoom <input id="makerZoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+    <div class="choices" id="makerShapes">
+      <button type="button" data-shape="round">Arrondi</button><button type="button" data-shape="circle">Rond</button><button type="button" data-shape="heart">Cœur</button>
+    </div>
+    <div class="choices"><button type="button" id="makerRotate">Pivoter</button><button type="button" id="makerBorder">Contour blanc</button></div>
+    <input id="makerText" type="text" maxlength="18" placeholder="Ajouter un texte (facultatif)" autocomplete="off">
+    <button type="button" id="makerSave">Créer le sticker</button>
+    <button type="button" class="secondary" id="makerCancel">Annuler</button>
+  </div></div>
+
+  <div id="storyChoice" class="overlay" hidden><div class="card">
+    <h3>Qui peut voir ta story ?</h3>
+    <button type="button" data-visibility="friends">Mes amis</button>
+    <button type="button" data-visibility="public">Public : tous les inscrits</button>
+    <button type="button" class="secondary" data-visibility="">Annuler</button>
+  </div></div>
+
   <div id="sheet" hidden><div>
     <div id="sheetEmojis"></div>
     <button type="button" id="sheetReply">Répondre</button>
@@ -1637,7 +1672,7 @@ Object.entries(links).forEach(([id, page]) => {
 <details><summary>6. Où sont gardées tes données</summary><p>Elles sont gardées sur des serveurs fournis par des prestataires techniques. Certains éléments de l’application sont aussi chargés depuis des services externes.</p><p>Ces prestataires peuvent recevoir des informations techniques comme ton adresse IP, et tes données peuvent être traitées hors de ton pays.</p></details>
 <details><summary>7. Qui voit quoi</summary><ul><li>Publication « Public » : toutes les personnes inscrites sur EZEN.</li><li>Publication « Privé » : toi et tes amis.</li><li>Discussions : les participants. Les vocaux, stickers, messages de groupe et stories restent techniquement accessibles à Orlando Degre.</li><li>Un contenu signalé, même « Privé », peut être consulté et retiré par Orlando Degre pour la modération.</li><li>Présence en ligne et badges : selon tes réglages dans Profil.</li></ul><p>Toute personne qui voit un contenu peut en faire une capture d’écran ou le recopier. EZEN ne peut pas l’empêcher.</p></details>
 <details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes, photos et vidéos de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles sur les serveurs.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Ce qui a été envoyé avant reste non chiffré.</li><li>Ne sont pas chiffrés : vocaux, stickers, groupes, stories, publications de Découvrir, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Une copie de ta clé, protégée par ton mot de passe, permet de relire tes messages quand tu te connectes sur un autre appareil. Choisis un mot de passe solide.</li><li>Ton code personnel sert à confirmer la suppression du compte, et à récupérer tes anciens messages si la copie par mot de passe ne suffit pas. EZEN ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par Orlando Degre. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
-<details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures.</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
+<details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures. Tu choisis pour chacune : tes amis, ou tous les inscrits (« Public »).</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
 <details><summary>10. Tes choix et tes droits</summary><ul><li>modifier ton profil et tes réglages</li><li>supprimer tes messages et publications</li><li>bloquer ou signaler une personne</li><li>désactiver les notifications</li></ul><p>Tu peux supprimer ton compte depuis Profil, « Supprimer mon compte ». Pour obtenir une copie de tes données, les corriger ou t’opposer à leur utilisation, écris à <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>. On pourra te demander de prouver que le compte est à toi.</p></details>
 <details><summary>11. Les règles de la communauté</summary><p>Il est interdit :</p><ul><li>de harceler, menacer, humilier ou tenir des propos haineux</li><li>de publier un contenu sexuel ou violent, ou qui met un mineur en danger</li><li>de publier la photo ou les informations de quelqu’un sans son accord</li><li>de se faire passer pour une autre personne</li><li>d’arnaquer, d’envoyer du spam ou des liens dangereux</li><li>de tenter d’accéder au compte d’autrui ou de perturber le service</li><li>de publier ce que tu n’as pas le droit de partager</li></ul><p>Un contenu ou un compte qui ne respecte pas ces règles peut être supprimé ou bloqué. Les faits graves peuvent être signalés aux autorités.</p></details>
 <details><summary>12. Tes contenus</summary><p>Tes photos, textes et autres créations restent à toi. Tu autorises EZEN à les enregistrer et à les montrer aux personnes concernées, uniquement pour faire fonctionner le service.</p></details>
@@ -2301,14 +2336,14 @@ Object.entries(links).forEach(([id, page]) => {
     const latest = (p) => Math.max(0, ...list.data.filter(x => x.user_id === p.id).map(x => Date.parse(x.created_at)));
     const sorted = [...people.data].sort((a, b) => latest(b) - latest(a));
     sorted.forEach(person => {
-      if (person.id !== me.id && !contacts.has(person.id)) return;
-      const theirs = list.data.filter(x => x.user_id === person.id && fresh(x));
+      const friendly = person.id === me.id || contacts.has(person.id);
+      const theirs = list.data.filter(x => x.user_id === person.id && fresh(x) && (friendly || x.visibility === "public"));
       if (!theirs.length) return;
       const avatar = document.createElement("span");
       avatar.className = "avatar";
       setAvatar(avatar, person);
       const label = person.id === me.id ? "Ma story" : person.username;
-      const item = circle(label, avatar, () => openStories(theirs, person, label));
+      const item = circle(label, avatar, () => openStories(theirs, person, label, friendly));
       const cover = [...theirs].reverse().find(x => !isVideo(x.path));
       if (cover) storyPhoto(cover.path).then(url => {
         if (!url) return;
@@ -2321,7 +2356,7 @@ Object.entries(links).forEach(([id, page]) => {
     $("storyRow").replaceChildren(...items);
   }
 
-  function openStories(list, person, label) {
+  function openStories(list, person, label, friendly) {
     queue = list;
     position = 0;
     author = { id: person.id, label };
@@ -2332,7 +2367,7 @@ Object.entries(links).forEach(([id, page]) => {
       return part;
     }));
     $("viewerDelete").hidden = person.id !== me.id;
-    $("storyReply").hidden = person.id === me.id;   // pas de réponse à soi-même
+    $("storyReply").hidden = person.id === me.id || !friendly;   // réponses : amis seulement
     $("storyReplyInput").value = "";
     $("replySent").hidden = true;
     $("viewer").hidden = false;
@@ -2426,7 +2461,8 @@ Object.entries(links).forEach(([id, page]) => {
     [...$("storyProgress").children].forEach((bar, i) =>
       bar.firstElementChild.style.width = i < position ? "100%" : "0");
     const when = document.createElement("small");
-    when.textContent = day(story.created_at) + " à " + hour(story.created_at);
+    when.textContent = day(story.created_at) + " à " + hour(story.created_at) +
+      (story.visibility === "public" ? " · Public" : " · Amis");
     $("viewerName").replaceChildren(author.label, when);
     $("viewer").classList.add("loading");
     const url = isVideo(story.path) ? await storyUrl(story.path) : await storyPhoto(story.path);
@@ -2886,7 +2922,16 @@ Object.entries(links).forEach(([id, page]) => {
     loadStories();
   };
 
-  $("storyFile").onchange = async () => {
+  $("storyFile").onchange = () => {
+    if ($("storyFile").files[0]) $("storyChoice").hidden = false;
+  };
+  document.querySelectorAll("#storyChoice button").forEach(b => b.onclick = () => {
+    $("storyChoice").hidden = true;
+    if (b.dataset.visibility) publishStory(b.dataset.visibility);
+    else $("storyFile").value = "";
+  });
+
+  async function publishStory(visibility) {
     const file = $("storyFile").files[0];
     if (!file) return;
     showMessage("membersMessage", "Publication de la story...");
@@ -2902,8 +2947,10 @@ Object.entries(links).forEach(([id, page]) => {
       const path = `${me.id}/${Date.now()}.${extension}`;
       const up = await client.storage.from("stories").upload(path, blob, { contentType: type, cacheControl: "86400" });
       if (up.error) throw up.error;
-      const { error } = await client.from("stories").insert({ path });
-      if (error) throw error;
+      // sans la mise à jour SQL, une story publique échoue (rien n'est élargi par erreur)
+      const { error } = await client.from("stories")
+        .insert({ path, ...(visibility === "public" && { visibility }) });
+      if (error) { await client.storage.from("stories").remove([path]); throw error; }
       showMessage("membersMessage", "Story publiée pour 24 heures.");
       loadStories();
     } catch (error) {
@@ -2911,7 +2958,7 @@ Object.entries(links).forEach(([id, page]) => {
     } finally {
       $("storyFile").value = "";
     }
-  };
+  }
 
   // DÉCOUVRIR
   let feedTurn = 0, theme_ = 0;
@@ -3972,14 +4019,117 @@ Object.entries(links).forEach(([id, page]) => {
   const sendOwn = (path) => sendSticker(async (chat) => {
     const file = await client.storage.from("stickers").download(path);
     if (file.error) throw file.error;
-    await sendFile(chat, file.data, "image/jpeg", "jpg", "image_path", "Sticker", { sticker: "photo" });
+    const png = path.endsWith(".png");
+    await sendFile(chat, file.data, png ? "image/png" : "image/jpeg", png ? "png" : "jpg", "image_path", "Sticker", { sticker: "photo" });
   });
 
   async function addSticker(blob) {
+    const png = blob.type === "image/png";
     const up = await client.storage.from("stickers")
-      .upload(me.id + "/" + Date.now() + ".jpg", blob, { contentType: "image/jpeg" });
+      .upload(me.id + "/" + Date.now() + (png ? ".png" : ".jpg"), blob, { contentType: png ? "image/png" : "image/jpeg" });
     if (up.error) throw up.error;
   }
+
+  // ATELIER DE STICKERS : placer, zoomer, choisir la forme, écrire
+  let draft = null;
+  function drawSticker() {
+    if (!draft) return;
+    const ctx = $("makerCanvas").getContext("2d"), { img } = draft;
+    const shape = () => {
+      ctx.beginPath();
+      if (draft.shape === "circle") ctx.arc(160, 160, 150, 0, Math.PI * 2);
+      else if (draft.shape === "heart") {
+        ctx.moveTo(160, 305);
+        ctx.bezierCurveTo(-60, 165, 35, -45, 160, 72);
+        ctx.bezierCurveTo(285, -45, 380, 165, 160, 305);
+      } else {
+        ctx.moveTo(62, 10);
+        [[310, 10, 310, 310], [310, 310, 10, 310], [10, 310, 10, 10], [10, 10, 310, 10]].forEach(p => ctx.arcTo(...p, 52));
+      }
+      ctx.closePath();
+    };
+    ctx.clearRect(0, 0, 320, 320);
+    ctx.save();
+    shape();
+    ctx.clip();
+    const turned = draft.turn % 2;
+    const w = turned ? img.naturalHeight : img.naturalWidth, h = turned ? img.naturalWidth : img.naturalHeight;
+    const scale = 320 / Math.min(w, h) * Number($("makerZoom").value);
+    const maxX = Math.max(0, (w * scale - 320) / 2), maxY = Math.max(0, (h * scale - 320) / 2);
+    draft.x = Math.max(-maxX, Math.min(maxX, draft.x));
+    draft.y = Math.max(-maxY, Math.min(maxY, draft.y));
+    ctx.translate(160 + draft.x, 160 + draft.y);
+    ctx.rotate(draft.turn * Math.PI / 2);
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+    ctx.restore();
+    if (draft.border) {
+      shape();
+      ctx.lineWidth = 9;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+    }
+    const text = $("makerText").value.trim().toUpperCase();
+    if (text) {
+      ctx.font = "900 38px Figtree, Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 9;
+      ctx.strokeStyle = "#17121f";
+      ctx.strokeText(text, 160, 270, 290);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(text, 160, 270, 290);
+    }
+    [...$("makerShapes").children].forEach(b => b.classList.toggle("on", b.dataset.shape === draft.shape));
+    $("makerBorder").classList.toggle("on", draft.border);
+  }
+  function closeMaker() {
+    if (draft) URL.revokeObjectURL(draft.img.src);
+    draft = null;
+    $("maker").hidden = true;
+  }
+  async function openMaker(file) {
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+    draft = { img, x: 0, y: 0, turn: 0, shape: "round", border: true };
+    $("makerZoom").value = 1;
+    $("makerText").value = "";
+    $("maker").hidden = false;
+    drawSticker();
+  }
+  let drag = null;
+  $("makerCanvas").onpointerdown = (e) => {
+    drag = { x: e.clientX, y: e.clientY };
+    $("makerCanvas").setPointerCapture(e.pointerId);
+  };
+  $("makerCanvas").onpointermove = (e) => {
+    if (!drag || !draft) return;
+    const ratio = 320 / $("makerCanvas").getBoundingClientRect().width;
+    draft.x += (e.clientX - drag.x) * ratio;
+    draft.y += (e.clientY - drag.y) * ratio;
+    drag = { x: e.clientX, y: e.clientY };
+    drawSticker();
+  };
+  $("makerCanvas").onpointerup = $("makerCanvas").onpointercancel = () => { drag = null; };
+  $("makerZoom").oninput = $("makerText").oninput = drawSticker;
+  [...$("makerShapes").children].forEach(b => b.onclick = () => { draft.shape = b.dataset.shape; drawSticker(); });
+  $("makerRotate").onclick = () => { draft.turn = (draft.turn + 1) % 4; draft.x = draft.y = 0; drawSticker(); };
+  $("makerBorder").onclick = () => { draft.border = !draft.border; drawSticker(); };
+  $("makerCancel").onclick = closeMaker;
+  $("makerSave").onclick = async () => {
+    $("makerSave").disabled = true;
+    try {
+      await addSticker(await new Promise(ok => $("makerCanvas").toBlob(ok, "image/png")));
+      closeMaker();
+      showStickers();
+    } catch (error) {
+      closeMaker();
+      note("Erreur : " + error.message);
+    }
+    $("makerSave").disabled = false;
+  };
 
   async function dropSticker(path) {
     if (!confirm("Supprimer ce sticker ?")) return;
@@ -3992,12 +4142,10 @@ Object.entries(links).forEach(([id, page]) => {
     const file = $("stickerFile").files[0];
     $("stickerFile").value = "";
     if (!file) return;
-    note("Création...");
     try {
-      await addSticker(await jpeg(file, 320, true));   // carré, 320 px
-      showStickers();
-    } catch (error) {
-      note("Erreur : " + error.message);
+      await openMaker(file);
+    } catch {
+      note("Impossible de lire cette photo.");
     }
   };
 
@@ -4398,7 +4546,7 @@ Object.entries(links).forEach(([id, page]) => {
       img.alt = "Sticker";
       img.onload = toBottom;
       if (m.image_path) {
-        img.className = "own";
+        img.className = m.image_path.endsWith(".png") ? "own cut" : "own";
         showImage(img, m.image_path);
       } else {
         const item = PACK.find(p => p.id === m.sticker);
