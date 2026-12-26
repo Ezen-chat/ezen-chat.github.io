@@ -4033,5 +4033,30 @@ html body nav#nav button.plus:active{transform:scale(.92)}
   document.addEventListener("click", () => { menu.hidden = true; });
 })();
 </script>
+  <style>
+html body nav#nav{background:#17142e;border:0;border-radius:36px 36px 16px 16px;box-shadow:none;padding:0 8px}
+html body nav#nav button[data-view="stories"],html body nav#nav button[data-view="feed"]{display:none}
+html body nav#nav button.plus{width:68px;height:68px;margin:-40px 8px 0;background:#7c3aed;border:2px solid #a78bfa;box-shadow:none}
+html body nav#nav button:not(.plus){font-size:12px}
+#flameMenu{flex-wrap:wrap;padding:0 16px}
+#flameMenu button{box-shadow:none}
+</style>
+<script>
+(function () {
+  const menu = document.getElementById("flameMenu");
+  if (!menu) return;
+  [["Voir les stories", "stories"], ["Découvrir", "feed"]].forEach(([texte, vue]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = texte;
+    b.onclick = () => {
+      document.querySelector('#nav [data-go="profile"]').classList.remove("on");
+      showPage("members");
+      document.querySelector('#nav [data-view="' + vue + '"]').click();
+    };
+    menu.append(b);
+  });
+})();
+</script>
 </body>
 </html>
