@@ -1492,7 +1492,7 @@ html body #storyChoice button{margin:12px 0 0}
       <div class="composer">
         <button type="button" id="chatPhoto" aria-label="Envoyer une photo ou une vidéo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" stroke="none" d="M8.5 4h7l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h2.9zM12 8.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zm0 2a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z"/></svg></button>
         <input id="chatFile" type="file" accept="image/*,video/*" hidden>
-        <input id="chatInput" type="text" maxlength="1000" placeholder="Message..." required autocomplete="off">
+        <div id="chatInput" data-max="1000"></div>
         <button type="button" id="onceButton" aria-label="Vue unique" aria-pressed="false">1</button>
         <button type="button" id="stickerButton" aria-label="Stickers"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V7a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h4l8-9z"/><path d="M12 21v-5a4 4 0 0 1 4-4h4"/></svg></button>
         <button type="button" id="emojiButton" aria-label="Emojis"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></button>
@@ -1612,6 +1612,503 @@ html body #storyChoice button{margin:12px 0 0}
 <footer>
   © 2026 EZEN - Connectés autrement.
 </footer>
+
+<!-- EMOJIS EZEN -->
+<script>
+// Collection d'emojis EZEN : dessins originaux en SVG
+(() => {
+const K = "#2a1650";
+const line = (d, w = 4.5, c = K) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const fill = (d, c = K, o = "") => `<path d="${d}" fill="${c}" ${o}/>`;
+const circ = (x, y, r, c, o = "") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${o}/>`;
+const oval = (x, y, a, b, c, o = "") => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${c}" ${o}/>`;
+const dot = (x, y, r = 5) => circ(x, y, r, K) + circ(x + r * .35, y - r * .4, r / 3, "#fff");
+const heart = (x, y, z, c = "#ff3d71") => `<path transform="translate(${x} ${y}) scale(${z})" d="M0 9C-20-4-9-19 0-9C9-19 20-4 0 9z" fill="${c}"/>`;
+const spark = (x, y, z, c = "#fff") => `<path transform="translate(${x} ${y}) scale(${z})" d="M0-12q2 10 12 12q-10 2-12 12q-2-10-12-12q10-2 12-12z" fill="${c}"/>`;
+const drop = (x, y, z = 1) => `<path transform="translate(${x} ${y}) scale(${z})" d="M0 0q10 13 0 18q-10-5 0-18z" fill="#35b8ff"/>`;
+
+// YEUX
+const E = {
+  dots: dot(36, 45) + dot(64, 45),
+  big: circ(35, 44, 10, "#fff") + circ(65, 44, 10, "#fff") + dot(36, 45, 6) + dot(64, 45, 6),
+  happy: line("M29 47q7-10 14 0M57 47q7-10 14 0"),
+  shut: line("M29 44q7 7 14 0M57 44q7 7 14 0"),
+  wink: dot(36, 45) + line("M57 46q7-9 14 0"),
+  squeeze: line("M28 38l13 7-13 7M72 38l-13 7 13 7"),
+  hearts: heart(35, 45, .95) + heart(65, 45, .95),
+  stars: spark(35, 44, 1.15) + spark(65, 44, 1.15),
+  angry: line("M27 34l17 8M73 34l-17 8") + dot(37, 49) + dot(63, 49),
+  worried: line("M28 36l14-6M72 36l-14-6", 4) + dot(36, 47) + dot(64, 47),
+  side: oval(36, 45, 10, 8, "#fff") + oval(66, 45, 10, 8, "#fff") + dot(41, 45, 4.5) + dot(71, 45, 4.5),
+  dizzy: line("M30 39l12 12M42 39l-12 12M58 39l12 12M70 39l-12 12"),
+  flat: line("M29 45h14M57 45h14", 5)
+};
+// BOUCHES
+const tongue = (d) => fill(d, "#ff6f91");
+const M = {
+  smile: line("M34 63q16 15 32 0"),
+  grin: fill("M29 59h42q-2 25-21 25T29 59z") + tongue("M38 77q12-9 24 0q-12 11-24 0z"),
+  teeth: fill("M28 60h44q-3 21-22 21T28 60z") + fill("M32 62h36v7H32z", "#fff"),
+  small: line("M42 67q8 6 16 0"),
+  o: oval(50, 71, 8, 10, K),
+  sad: line("M36 74q14-13 28 0"),
+  flat: line("M38 70h24"),
+  smirk: line("M38 70q18 4 27-9"),
+  tongue: line("M34 65q16 8 32 0") + tongue("M42 69h18v10q-9 12-18 0z"),
+  kiss: line("M48 62q11 3 0 8q11 4 0 9", 4),
+  wavy: line("M32 72q6-8 12 0t12 0t12 0", 4),
+  cry: fill("M33 80q3-24 17-24t17 24q-17-7-34 0z")
+};
+// ACCESSOIRES
+const X = {
+  blush: `<g opacity=".55">${oval(23, 60, 8, 5, "#ff3d71")}${oval(77, 60, 8, 5, "#ff3d71")}</g>`,
+  tear: drop(30, 52),
+  tears: drop(27, 51, 1.2) + drop(73, 51, 1.2),
+  joy: drop(13, 45) + drop(87, 45),
+  sweat: drop(80, 17, 1.2),
+  zzz: line("M68 12h13l-13 13h13M86 4h9l-9 9h9", 3.5),
+  heart: heart(77, 73, .75),
+  glasses: fill("M21 37h58v5q-2 19-16 17q-11-1-11-14h-4q0 13-11 14Q23 61 21 42z") + line("M28 43l9-2", 3, "#fff"),
+  nerd: `<g fill="none" stroke="${K}" stroke-width="3.5"><circle cx="35" cy="45" r="13"/><circle cx="65" cy="45" r="13"/><path d="M48 45h4"/></g>`,
+  party: fill("M55 9L82 1 78 33z", "#7c3aed") + circ(83, 3, 6, "#ff3d71") + circ(14, 30, 4, "#35b8ff") + circ(88, 57, 4, "#2ecc71"),
+  halo: `<ellipse cx="50" cy="9" rx="24" ry="6" fill="none" stroke="#fff3a0" stroke-width="5"/>`,
+  think: fill("M30 95q-2-18 12-17l14-4q8 1 0 8l-8 4q4 8-4 11z", "#f08a2e"),
+  horns: fill("M20 20L14 0l22 10zM80 20l6-20-22 10z", "#7c3aed"),
+  zip: line("M32 70h36M38 65v10M46 65v10M54 65v10M62 65v10", 3.5),
+  mask: fill("M25 57q25-10 50 0v14q-25 20-50 0z", "#f4f7ff") + line("M25 60L8 50M75 60l17-10M36 66h28M38 73h24", 3, "#9db4e8"),
+  money: heart(0, -99, 0),
+  cold: fill("M40 5l5 14 5-10 5 13 6-15", "#dff6ff"),
+  fever: fill("M57 68l28 14", "none") + line("M55 70l27 13", 6, "#fff") + circ(83, 84, 6, "#ff3d71")
+};
+const Y = ["#ffe27a", "#ff9f43"], R = ["#ffb15c", "#ff3b4e"], B = ["#d9efff", "#79a8ff"], P = ["#d8cbff", "#8b68ff"], G = ["#d9f99d", "#4ade80"], PK = ["#ffc6dd", "#ff6fa8"], O = ["#ffcf6b", "#ff5e3a"];
+
+const lib = {}, cats = [];
+let cat;
+const category = (id, name, icon) => cats.push(cat = { id, name, icon, items: [] });
+const add = (id, name, body, colors = Y, words = "") => {
+  lib[id] = { id, name, body, colors, words };
+  cat.items.push(id);
+};
+// la forme EZEN : ronde avec un coin pointu en bas à gauche
+const HEAD = "M50 5C76 5 95 24 95 50S76 95 50 95H9q-4 0-4-4V50C5 24 24 5 50 5z";
+const shine = `<ellipse cx="34" cy="20" rx="15" ry="7" fill="#fff" opacity=".45" transform="rotate(-25 34 20)"/>`;
+const face = (id, name, eyes, mouth, extra = [], colors = Y, words = "") =>
+  add(id, name, `<path d="${HEAD}" fill="url(#g)"/>` + shine + E[eyes] + (mouth ? M[mouth] : "") + [].concat(extra).map(k => X[k]).join(""), colors, words);
+
+category("visages", "Visages et émotions", "sourire");
+face("sourire", "Sourire", "dots", "smile", [], Y, "content heureux");
+face("joie", "Grande joie", "happy", "grin", [], Y, "rire content");
+face("dents", "Grand sourire", "dots", "teeth");
+face("mdr", "Mort de rire", "squeeze", "grin", "joy", Y, "lol rire pleurer");
+face("sueur", "Ouf", "happy", "grin", "sweat", Y, "gene stress");
+face("clin", "Clin d’œil", "wink", "smile");
+face("langue", "Tire la langue", "wink", "tongue", [], Y, "blague");
+face("cool", "Trop cool", "dots", "smile", "glasses", Y, "lunettes style");
+face("intello", "Intello", "dots", "teeth", "nerd", Y, "lunettes etude");
+face("etoiles", "Épaté", "stars", "grin", [], Y, "waouh star");
+face("ange", "Petit ange", "shut", "smile", "halo", Y, "sage");
+face("diable", "Coquin", "angry", "smirk", "horns", P, "diable");
+face("malin", "Sourire en coin", "side", "smirk");
+face("pense", "Je réfléchis", "dots", "flat", "think", Y, "hmm question");
+face("blase", "Blasé", "flat", "flat", [], Y, "ennui");
+face("yeux", "Regard en coin", "side", "flat", [], Y, "suspect");
+face("secret", "Bouche cousue", "dots", null, "zip", Y, "chut silence");
+face("surpris", "Surpris", "dots", "o", [], Y, "oh");
+face("choque", "Choqué", "big", "cry", "cold", B, "peur");
+face("gene", "Mal à l’aise", "worried", "wavy", "sweat", Y, "stress");
+face("triste", "Triste", "dots", "sad", [], Y, "deception");
+face("larme", "Une larme", "worried", "sad", "tear", Y, "triste");
+face("pleure", "En pleurs", "shut", "cry", "tears", Y, "triste");
+face("colere", "En colère", "angry", "sad", [], R, "fache enerve");
+face("rage", "Furieux", "angry", "cry", "sweat", R, "fache rage");
+face("dodo", "Dodo", "shut", "o", "zzz", P, "nuit sommeil fatigue");
+face("ko", "K.O.", "dizzy", "wavy", [], Y, "epuise");
+face("malade", "Malade", "shut", "wavy", "fever", G, "fievre");
+face("masque", "Masqué", "dots", null, "mask", Y, "rhume");
+face("gele", "Gelé", "squeeze", "teeth", "cold", B, "froid");
+face("fete", "C’est la fête", "happy", "small", "party", Y, "anniversaire");
+
+category("amour", "Amour et relations", "amour");
+face("amour", "Amoureux", "hearts", "grin", [], Y, "love coeur");
+face("bisou", "Bisou", "wink", "kiss", "heart", Y, "embrasse love");
+face("timide", "Timide", "shut", "small", "blush", Y, "rougir");
+face("calin", "Tendresse", "happy", "smile", ["blush", "heart"], PK, "calin love");
+const shape = "M50 88C4 57 6 14 33 13q12 0 17 12q5-12 17-12c27 1 29 44-17 75z";
+const bigHeart = (id, name, colors, more = "", words = "coeur love") => add(id, name, fill(shape, "url(#g)") + line("M21 37q3-12 15-12", 5, "#fff") + more, colors, words);
+bigHeart("coeur", "Cœur", ["#ff7aa2", "#e0245e"]);
+bigHeart("brise", "Cœur brisé", ["#ff7aa2", "#c2185b"], line("M50 25l-9 17 16 13-11 25", 5, "#fff"), "coeur triste rupture");
+bigHeart("coeurfeu", "Cœur en feu", ["#ffcf6b", "#ff2d55"], fill("M55 5q2 12 12 18q7 9 0 17-8-9-17 0q-6-11 4-20q0 6 4 7q4-9-3-22z", "#ffe27a"));
+add("duo", "Deux cœurs", heart(36, 44, 2.3, "url(#g)") + heart(68, 68, 1.6, "url(#g)"), ["#ff8fb5", "#e0245e"], "coeur couple");
+add("lettre", "Lettre d’amour", `<rect x="8" y="22" width="84" height="58" rx="12" fill="url(#g)"/>` + line("M12 28l38 30 38-30", 5, "#fff") + heart(50, 56, 1.3), ["#e8e0ff", "#a78bfa"], "message");
+add("bague", "Bague", `<circle cx="50" cy="63" r="27" fill="none" stroke="url(#g)" stroke-width="11"/>` + fill("M34 24l8-12h16l8 12-16 17z", "#8be9ff") + line("M34 24h32", 3, "#fff"), ["#ffe27a", "#ff9f1a"], "mariage");
+add("rose", "Rose", line("M50 55v38M50 80q-20 2-24-14q18-2 24 14", 6, "#22a35a") + circ(50, 34, 27, "url(#g)") + line("M38 30q12-14 24 0q-4 16-18 10q-4-10 8-10", 4, "#8a0f3c"), ["#ff6b8f", "#d5004f"], "fleur love");
+
+category("amitie", "Amitié", "duoamis");
+const mini = (x, y, z, c, inner) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="${HEAD}" fill="${c}"/>${inner}</g>`;
+add("duoamis", "Meilleurs amis", mini(0, 24, .62, "#ffc247", E.happy + M.grin) + mini(40, 14, .62, "#a98bff", E.happy + M.grin), Y, "copain duo");
+add("trio", "La bande", mini(27, 2, .48, "#ff7aa2", E.happy + M.smile) + mini(1, 46, .48, "#ffc247", E.dots + M.grin) + mini(52, 46, .48, "#6ec6ff", E.wink + M.smile), Y, "groupe equipe");
+add("check", "Toujours là", `<rect x="6" y="6" width="88" height="88" rx="30" fill="url(#g)"/>` + line("M24 52l16 16 36-36", 11, "#fff"), ["#7ee8a8", "#12a15a"], "ok fidele");
+add("cadeau", "Cadeau", `<rect x="14" y="42" width="72" height="50" rx="9" fill="url(#g)"/><rect x="8" y="28" width="84" height="20" rx="7" fill="url(#g)"/>` + line("M50 30v60", 11, "#ffe27a") + line("M50 27q-30-28-24-6q6 10 24 6q30-28 24-6q-6 10-24 6", 6, "#ffc247"), ["#b69cff", "#6f45f6"], "anniversaire surprise");
+add("bulle", "On discute", fill("M50 10C77 10 93 27 93 48S76 86 50 86H12q-5 0-4-5l7-17Q7 56 7 48C7 27 23 10 50 10z", "url(#g)") + circ(32, 48, 6, "#fff") + circ(50, 48, 6, "#fff") + circ(68, 48, 6, "#fff"), ["#9d7bff", "#5b2fe0"], "parler message");
+add("ballon", "Ballon", oval(50, 38, 29, 34, "url(#g)") + fill("M45 71h10l3 8H42z", "#ff3d71") + line("M50 79q-10 8 0 17", 3, "#8a86a0") + oval(39, 25, 7, 11, "#fff", 'opacity=".5"'), ["#ff8fb5", "#ff2d6f"], "fete");
+
+category("mains", "Gestes et mains", "pouce");
+// doigts = gros traits arrondis sur la paume
+const SK = "#ffc56b", ED = "#8a4b14";
+const limb = (ds, w = 14) => ds.map(d => line(d, w + 6, ED)).join("") + ds.map(d => line(d, w, SK)).join("");
+const palm = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="17" fill="${SK}" stroke="${ED}" stroke-width="3"/>`;
+const cuff = fill("M32 86h38v12H32z", "#6f45f6");
+const hand = (id, name, fingers, extra = "", words = "main") => add(id, name, limb(fingers) + palm(29, 48, 44, 40) + extra + cuff, Y, words);
+hand("salut", "Salut", ["M36 58V24", "M51 55V14", "M66 58V22", "M34 72L14 52"], "", "main bonjour coucou");
+hand("victoire", "Victoire", ["M39 58L28 14", "M58 58L68 14"], line("M38 64q14-8 30 0", 4, ED), "paix deux");
+hand("unDoigt", "Regarde", ["M44 58V12"], line("M42 64h28M42 74h26", 4, ED), "doigt haut un");
+hand("rock", "Rock", ["M36 58V18", "M68 58V18", "M34 72L16 60"], line("M42 60h20", 4, ED), "musique");
+hand("appelle", "Appelle-moi", ["M36 64L12 40", "M66 68l20-18"], line("M40 62h24M40 72h24", 4, ED), "telephone");
+hand("poing", "Poing", ["M36 56v-8", "M48 54v-10", "M60 54v-10", "M70 57v-8"], line("M34 68q16-6 26 4", 5, ED), "force check");
+const thumb = `<rect x="8" y="44" width="19" height="46" rx="7" fill="#6f45f6"/><path d="M31 46q17-15 18-37q2-9 11-6q10 5 3 32h22q11 2 7 14q6 7-1 14q4 9-4 13q2 12-11 13H50q-11 0-19-6z" fill="${SK}" stroke="${ED}" stroke-width="3" stroke-linejoin="round"/>`;
+add("pouce", "J’aime", thumb, Y, "ok bien oui");
+add("bof", "J’aime pas", `<g transform="rotate(180 50 50)">${thumb}</g>`, Y, "non mal");
+add("bravo", "Bravo", `<g transform="rotate(-25 50 60)">${palm(22, 36, 34, 52)}</g><g transform="rotate(22 50 60)">${palm(46, 34, 34, 52)}</g>` + line("M50 6v14M24 12l8 12M76 12l-8 12", 6, "#ffc247"), Y, "applaudir felicitations");
+add("muscle", "Costaud", limb(["M20 76q28 4 52-6", "M72 70L62 30"], 24) + palm(47, 12, 30, 28) + circ(43, 70, 16, SK), Y, "force sport");
+
+category("animaux", "Animaux", "chat");
+const pet = (id, name, colors, ears, inner, words = "animal") => add(id, name, ears + `<circle cx="50" cy="55" r="38" fill="url(#g)"/>` + inner, colors, words);
+const pe = dot(36, 50) + dot(64, 50);
+const nose = oval(50, 63, 7, 5, K) + line("M50 67q-2 9-11 6M50 67q2 9 11 6", 3.5);
+const tri = (c, i) => fill("M14 44L17 5l31 17zM86 44L83 5 52 22z", c) + fill("M21 30l1-16 14 9zM79 30l-1-16-14 9z", i);
+const round = (c, i, r = 15) => circ(20, 24, r, c) + circ(80, 24, r, c) + circ(20, 24, r / 2, i) + circ(80, 24, r / 2, i);
+pet("chat", "Chat", ["#ffc978", "#f08a2e"], tri("#f08a2e", "#ffc6dd"), pe + nose + line("M8 58l18 4M8 72l18-4M92 58l-18 4M92 72l-18-4", 2.5));
+pet("chien", "Chien", ["#f3d3a6", "#c98d55"], "", oval(14, 48, 12, 27, "#8a5a32", 'transform="rotate(18 14 48)"') + oval(86, 48, 12, 27, "#8a5a32", 'transform="rotate(-18 86 48)"') + oval(50, 70, 22, 17, "#fff2df") + pe + nose);
+pet("lion", "Lion", ["#ffe08a", "#ffb52e"], circ(50, 55, 47, "#d9661f"), round("#ffc247", "#d9661f", 11) + pe + nose);
+pet("renard", "Renard", ["#ff9a4d", "#e5531a"], tri("#e5531a", "#2a1650"), fill("M14 60q22-2 36 20q14-22 36-20q-10 33-36 33T14 60z", "#fff") + pe + nose);
+pet("panda", "Panda", ["#ffffff", "#dcd8ea"], round("#2a1650", "#2a1650"), oval(34, 50, 11, 14, K, 'transform="rotate(30 34 50)"') + oval(66, 50, 11, 14, K, 'transform="rotate(-30 66 50)"') + circ(36, 49, 4, "#fff") + circ(64, 49, 4, "#fff") + nose);
+pet("ours", "Ours", ["#c98d55", "#9a5f30"], round("#9a5f30", "#e9b987"), oval(50, 70, 20, 16, "#e9b987") + pe + nose);
+pet("lapin", "Lapin", ["#ffffff", "#e3d9ff"], oval(32, 20, 11, 25, "#e3d9ff") + oval(68, 20, 11, 25, "#e3d9ff") + oval(32, 20, 5, 17, "#ff9ec2") + oval(68, 20, 5, 17, "#ff9ec2"), pe + nose);
+pet("singe", "Singe", ["#a8683a", "#7a431f"], circ(12, 54, 14, "#e9b987") + circ(88, 54, 14, "#e9b987"), fill("M50 40c10-14 30-5 26 12q14 34-26 36q-40-2-26-36c-4-17 16-26 26-12z", "#f3cda0") + pe + nose);
+pet("grenouille", "Grenouille", ["#a7f070", "#35b854"], circ(28, 24, 17, "#5ecb55") + circ(72, 24, 17, "#5ecb55"), circ(28, 23, 10, "#fff") + circ(72, 23, 10, "#fff") + dot(28, 24) + dot(72, 24) + line("M26 62q24 22 48 0"));
+pet("cochon", "Cochon", PK, tri("#ff6fa8", "#ffc6dd"), pe + oval(50, 68, 18, 13, "#ff8ab8") + oval(43, 68, 3, 5, K) + oval(57, 68, 3, 5, K));
+pet("poussin", "Poussin", ["#fff27a", "#ffc727"], line("M50 18q-6-14 6-14M50 18q8-10 15-6", 5, "#ffc727"), pe + fill("M38 62h24L50 76z", "#ff7a1a"));
+add("poisson", "Poisson", fill("M66 50l30-26v52z", "#ff7a59") + oval(44, 50, 38, 28, "url(#g)") + dot(26, 43, 6) + line("M52 34q14 16 0 32", 4, "#fff"), ["#ffcf6b", "#ff6a3d"], "animal mer");
+
+category("nourriture", "Nourriture", "pizza");
+add("pizza", "Pizza", fill("M8 22q42-22 84 0L50 96z", "url(#g)") + line("M9 22q41-20 82 0", 11, "#c9772c") + circ(37, 36, 8, "#e0362c") + circ(63, 40, 8, "#e0362c") + circ(50, 64, 8, "#e0362c"), ["#ffe27a", "#ffbb33"], "manger");
+add("burger", "Burger", fill("M10 45q2-35 40-35t40 35z", "url(#g)") + line("M11 54q10 9 20 0t20 0t20 0t18 0", 9, "#4ccf5a") + `<rect x="9" y="60" width="82" height="14" rx="7" fill="#7a3b1c"/>` + fill("M11 78h78q0 15-14 15H25Q11 93 11 78z", "url(#g)") + circ(35, 25, 2.5, "#fff") + circ(55, 20, 2.5, "#fff") + circ(68, 31, 2.5, "#fff"), ["#ffc978", "#e08a2e"], "manger");
+add("frites", "Frites", line("M30 55L24 14M42 55V8M54 55l5-46M66 55l12-38", 9, "#ffd23f") + fill("M18 42q32 16 64 0l-9 52H27z", "url(#g)"), ["#ff5c5c", "#d5004f"], "manger");
+add("poulet", "Poulet", line("M62 62l22 22", 11, "#fff4e0") + circ(88, 80, 7, "#fff4e0") + circ(80, 89, 7, "#fff4e0") + oval(42, 42, 33, 29, "url(#g)", 'transform="rotate(45 42 42)"'), ["#ffb15c", "#b35a1f"], "manger viande");
+add("riz", "Bol de riz", fill("M16 50q4-34 34-34t34 34z", "#fff") + fill("M10 48h80q-4 44-40 44T10 48z", "url(#g)") + line("M24 66h52", 5, "#fff"), ["#9d7bff", "#5b2fe0"], "manger repas");
+add("glace", "Glace", fill("M28 52h44L50 97z", "#e3a04f") + circ(50, 34, 27, "url(#g)") + circ(33, 50, 9, "url(#g)") + circ(66, 50, 9, "url(#g)") + circ(52, 8, 7, "#ff3d71"), PK, "dessert");
+add("gateau", "Gâteau", `<rect x="14" y="48" width="72" height="42" rx="10" fill="url(#g)"/>` + fill("M14 58q0-12 12-12h48q12 0 12 12q-9 12-18 0q-9 12-18 0q-9 12-18 0q-9 12-18 0z", "#fff") + line("M50 44V24", 7, "#35b8ff") + fill("M50 3q12 13 0 18q-12-5 0-18z", "#ffab00"), PK, "anniversaire dessert");
+add("cafe", "Café", `<path d="M70 48h8q15 1 12 15t-22 12" fill="none" stroke="url(#g)" stroke-width="9"/>` + fill("M14 40h62v30q0 22-22 22H36q-22 0-22-22z", "url(#g)") + line("M32 28q-8-8 0-18M48 28q-8-8 0-18M64 28q-8-8 0-18", 4, "#b9a58a"), ["#b69cff", "#6f45f6"], "boisson matin");
+add("jus", "Jus frais", fill("M22 24h56l-8 68H30z", "#eaf6ff") + fill("M27 44h46l-6 43H33z", "url(#g)") + line("M54 42L70 6", 6, "#ff3d71") + circ(27, 24, 15, "#ffb52e"), ["#ffcf6b", "#ff8a1f"], "boisson");
+add("pomme", "Pomme", fill("M50 30q42-20 40 24q-6 42-28 38q-12-6-24 0Q16 96 10 54Q8 10 50 30z", "url(#g)") + line("M50 30q0-18 12-22", 5, "#7a431f") + fill("M48 18Q30 2 22 16q12 12 26 2z", "#35b854"), ["#ff6b6b", "#c9002b"], "fruit");
+add("banane", "Banane", fill("M76 8l10 2q14 58-30 78Q28 98 8 80q42 2 58-24q14-22 10-48z", "url(#g)") + line("M76 8l10 2", 8, "#7a5a1f"), ["#fff27a", "#ffbf1f"], "fruit");
+add("pasteque", "Pastèque", fill("M4 32h92q-6 56-46 58T4 32z", "#2fa84f") + fill("M13 32h74q-6 44-37 46T13 32z", "url(#g)") + oval(34, 46, 3, 5, K) + oval(50, 58, 3, 5, K) + oval(66, 46, 3, 5, K), ["#ff6b8f", "#ff2d55"], "fruit ete");
+
+category("nature", "Nature", "soleil");
+add("soleil", "Soleil", line("M50 3v12M50 85v12M3 50h12M85 50h12M17 17l9 9M74 74l9 9M83 17l-9 9M26 74l-9 9", 8, "#ffb52e") + circ(50, 50, 28, "url(#g)") + E.happy + M.small, Y, "beau temps chaud");
+add("lune", "Lune", fill("M62 6Q20 14 24 56t66 24Q70 100 40 92Q6 78 8 46Q14 10 62 6z", "url(#g)") + spark(70, 30, 1) + spark(84, 54, .6), P, "nuit");
+add("nuage", "Nuage", fill("M25 78a20 20 0 0 1-2-40a28 28 0 0 1 53-5a23 23 0 0 1 0 45z", "url(#g)"), ["#ffffff", "#b9cdf5"], "temps");
+add("pluie", "Pluie", fill("M25 60a18 18 0 0 1-2-36a28 25 0 0 1 53-4a21 20 0 0 1 0 40z", "url(#g)") + drop(30, 68) + drop(52, 74) + drop(74, 68), ["#cfdcf5", "#7f97cc"], "temps");
+add("arcenciel", "Arc-en-ciel", ["#ff3d71", "#ffab00", "#2ecc71", "#35b8ff", "#7c3aed"].map((c, i) => `<path d="M${8 + i * 8} 78a${42 - i * 8} ${42 - i * 8} 0 0 1 ${84 - i * 16} 0" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`).join(""), Y, "couleurs");
+add("fleur", "Fleur", [0, 72, 144, 216, 288].map(a => `<ellipse cx="50" cy="24" rx="17" ry="23" fill="url(#g)" transform="rotate(${a} 50 50)"/>`).join("") + circ(50, 50, 15, "#ffd23f"), PK, "printemps");
+add("arbre", "Arbre", `<rect x="42" y="60" width="16" height="35" rx="5" fill="#8a5a32"/>` + circ(50, 30, 27, "url(#g)") + circ(29, 50, 22, "url(#g)") + circ(71, 50, 22, "url(#g)"), ["#8ef07a", "#1f9d55"], "foret");
+add("palmier", "Palmier", line("M55 92q-8-30 2-54", 11, "#a8683a") + line("M56 36Q28 10 8 34M56 36Q40 2 20 8M56 36q8-36 34-28M56 36q28-22 38 6", 10, "#27ae60") + oval(52, 93, 30, 6, "#ffd68a"), Y, "plage vacances");
+add("feuille", "Feuille", fill("M10 90Q2 14 92 10q0 84-82 80z", "url(#g)") + line("M16 84Q42 50 72 32", 5, "#fff"), ["#9be86f", "#17935a"], "plante");
+add("vague", "Vague", fill("M4 80Q8 18 58 14q30 2 34 28q-18-16-32 0q-8 18 14 24q12 4 22-4v30H4z", "url(#g)"), ["#8fe3ff", "#1d6fe0"], "mer eau");
+add("montagne", "Montagne", fill("M3 88L38 22l18 30 12-18 29 54z", "url(#g)") + fill("M28 41l10-19 11 19-6-4-5 6-5-6z", "#fff"), ["#a9a0d8", "#4b3f86"], "nature");
+
+category("objets", "Objets", "telephone");
+add("telephone", "Téléphone", `<rect x="24" y="4" width="52" height="92" rx="13" fill="url(#g)"/><rect x="30" y="14" width="40" height="68" rx="5" fill="#e8f4ff"/>` + circ(50, 89, 4, "#fff") + heart(50, 48, 1.3, "#7c3aed"), ["#8b68ff", "#3b1d8f"], "appel");
+add("ordi", "Ordinateur", `<rect x="16" y="18" width="68" height="52" rx="7" fill="url(#g)"/><rect x="23" y="25" width="54" height="38" rx="3" fill="#dff3ff"/>` + fill("M4 74h92q-2 10-12 10H16Q6 84 4 74z", "url(#g)"), ["#b8b4cc", "#6b6785"], "travail code");
+add("photo", "Appareil photo", fill("M32 24l6-11h24l6 11z", "url(#g)") + `<rect x="8" y="23" width="84" height="64" rx="15" fill="url(#g)"/>` + circ(50, 55, 22, "#fff") + circ(50, 55, 15, "#35204f") + circ(56, 49, 5, "#fff"), ["#ff8fb5", "#7c3aed"], "image");
+add("note", "Musique", line("M38 76V22l46-10v54", 8, "url(#g)") + oval(27, 76, 15, 12, "url(#g)") + oval(73, 66, 15, 12, "url(#g)"), ["#b69cff", "#5b2fe0"], "chanson son");
+add("casque", "Casque audio", `<path d="M14 62V48a36 36 0 0 1 72 0v14" fill="none" stroke="url(#g)" stroke-width="10"/><rect x="7" y="55" width="23" height="36" rx="11" fill="url(#g)"/><rect x="70" y="55" width="23" height="36" rx="11" fill="url(#g)"/>`, ["#9d7bff", "#ff3d71"], "musique");
+add("ampoule", "Idée", circ(50, 40, 31, "url(#g)") + `<rect x="36" y="66" width="28" height="27" rx="7" fill="#8a86a0"/>` + line("M40 77h20M40 85h20", 3, "#fff") + line("M39 40l11 12 11-12M50 52v14", 4, "#c97800"), ["#fff59a", "#ffc21f"], "idee lumiere");
+add("cle", "Clé", line("M48 52l40 40M72 76l11-11M84 88l9-9", 11, "url(#g)") + `<circle cx="33" cy="35" r="22" fill="none" stroke="url(#g)" stroke-width="13"/>`, ["#ffe27a", "#e08a00"], "secret");
+add("cadenas", "Cadenas", `<path d="M30 48V32a20 20 0 0 1 40 0v16" fill="none" stroke="#b8b4cc" stroke-width="11"/><rect x="16" y="44" width="68" height="50" rx="14" fill="url(#g)"/>` + circ(50, 64, 8, K) + line("M50 68v12", 6), ["#ffd75e", "#ff9f1a"], "securite prive");
+add("cloche", "Notification", fill("M50 10q27 2 28 36q0 20 14 30H8q14-10 14-30q1-34 28-36z", "url(#g)") + circ(50, 85, 10, "#e08a00") + circ(50, 10, 6, "#e08a00"), ["#ffe27a", "#ffab00"], "alerte");
+add("livre", "Livre", fill("M50 24Q30 8 6 17v65q24-8 44 8q20-16 44-8V17q-24-9-44 7z", "url(#g)") + line("M50 26v60M16 32q14-3 24 4M16 47q14-3 24 4M60 36q10-7 24-4M60 51q10-7 24-4", 3.5, "#fff"), ["#6ec6ff", "#2450c8"], "ecole lire");
+add("argent", "Billet", `<rect x="5" y="25" width="90" height="52" rx="10" fill="url(#g)"/><circle cx="50" cy="51" r="17" fill="#e9fff0"/>` + spark(50, 51, .9, "#12a15a") + circ(17, 37, 4, "#e9fff0") + circ(83, 65, 4, "#e9fff0"), ["#7ee8a8", "#12a15a"], "monnaie");
+
+category("sports", "Sports et loisirs", "foot");
+add("foot", "Football", circ(50, 50, 45, "#fff", `stroke="${K}" stroke-width="3"`) + fill("M50 33l17 12-6 20H39l-6-20z") + line("M50 33V7M67 45l24-9M61 65l15 22M39 65L24 87M33 45L9 36", 3.5), Y, "ballon sport");
+add("basket", "Basket", circ(50, 50, 45, "url(#g)") + line("M5 50h90M50 5v90M18 18q30 32 0 64M82 18q-30 32 0 64", 3.5), ["#ffa44d", "#e35412"], "ballon sport");
+add("trophee", "Trophée", line("M27 20H10q0 28 24 30M73 20h17q0 28-24 30", 7, "#e08a00") + fill("M25 8h50v30q0 28-25 28T25 38z", "url(#g)") + fill("M43 64h14v16H43z", "#e08a00") + `<rect x="28" y="78" width="44" height="15" rx="5" fill="#6f45f6"/>` + spark(50, 33, 1.1), ["#ffe98a", "#ffab00"], "gagner champion");
+add("medaille", "Médaille", fill("M24 4h20l14 36H38zM76 4H56L42 40h20z", "#6f45f6") + circ(50, 66, 29, "url(#g)") + spark(50, 66, 1.3), ["#ffe98a", "#ff9f1a"], "gagner");
+add("manette", "Jeux vidéo", fill("M28 26h44q20 0 24 36q4 28-13 24q-10-4-17-17H34q-7 13-17 17Q0 90 4 62q4-36 24-36z", "url(#g)") + line("M29 40v18M20 49h18", 6, "#fff") + circ(68, 43, 5.5, "#ff3d71") + circ(79, 54, 5.5, "#ffd23f"), ["#8b68ff", "#3b1d8f"], "jeu gaming");
+add("cible", "Dans le mille", circ(50, 50, 45, "#ff3d71") + circ(50, 50, 32, "#fff") + circ(50, 50, 19, "#ff3d71") + circ(50, 50, 7, "#fff") + line("M50 50l36-36M76 12l1 12 12 1", 6, "#6f45f6"), Y, "objectif");
+add("de", "Dé", `<rect x="10" y="10" width="80" height="80" rx="20" fill="url(#g)" transform="rotate(8 50 50)"/>` + [[31, 31], [69, 31], [50, 50], [31, 69], [69, 69]].map(p => circ(p[0], p[1], 7, "#6f45f6")).join(""), ["#ffffff", "#d9d2ff"], "jeu chance");
+add("velo", "Vélo", `<g fill="none" stroke="url(#g)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="68" r="19"/><circle cx="78" cy="68" r="19"/><path d="M22 68l19-30h26l11 30H48L37 38M63 24h-10M63 24l15 44M33 30h13"/></g>`, ["#35b8ff", "#6f45f6"], "sport");
+
+category("symboles", "Symboles", "cent");
+const badge = (id, name, colors, inner, words = "") => add(id, name, `<rect x="6" y="6" width="88" height="88" rx="28" fill="url(#g)"/>` + inner, colors, words);
+add("cent", "100 %", `<g transform="rotate(-10 50 50)" fill="none" stroke="#e8134f" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 33l10-8v43"/><ellipse cx="44" cy="47" rx="11" ry="21"/><ellipse cx="76" cy="47" rx="11" ry="21"/><path d="M14 82l72-5M28 94l52-4"/></g>`, R, "cent parfait score");
+badge("oui", "Oui", ["#7ee8a8", "#12a15a"], line("M26 52l16 16 33-34", 12, "#fff"), "valide ok");
+badge("non", "Non", ["#ff7a7a", "#d5004f"], line("M30 30l40 40M70 30L30 70", 12, "#fff"), "faux");
+badge("question", "Question", ["#b69cff", "#6f45f6"], line("M34 37q2-18 18-16q17 3 12 18q-14 8-14 21", 11, "#fff") + circ(50, 76, 7, "#fff"), "quoi");
+badge("attention", "Attention", ["#ffe27a", "#ff9f1a"], line("M50 25v32", 13, K) + circ(50, 75, 7.5, K), "danger important");
+badge("plus", "Plus", ["#6ec6ff", "#2450c8"], line("M50 27v46M27 50h46", 12, "#fff"), "ajouter");
+badge("recycle", "Encore", ["#8fe3ff", "#1d8fd0"], line("M28 52a22 22 0 0 1 38-16M72 48a22 22 0 0 1-38 16M67 20v17H50M33 80V63h17", 8, "#fff"), "repeter recommencer");
+badge("infini", "Infini", ["#c4a7ff", "#ff3d91"], line("M50 50C36 28 16 32 16 50s20 22 34 0s34-18 34 0s-20 22-34 0z", 9, "#fff"), "toujours");
+badge("stop", "Stop", ["#ff7a7a", "#c9002b"], line("M27 50h46", 15, "#fff"), "interdit");
+add("etincelles", "Étincelles", spark(40, 58, 3, "url(#g)") + spark(75, 27, 1.7, "url(#g)") + spark(77, 77, 1, "url(#g)"), ["#ffe27a", "#ff9f1a"], "brille magie");
+
+category("ezen", "Exclusifs EZEN", "ezi");
+const ezi = (id, name, eyes, mouth, more = "", colors = P, words = "ezen ezi personnage") =>
+  add(id, name, line("M50 17V8", 4, "#a78bfa") + spark(50, 7, .75, "#ffe27a") + `<g transform="translate(5 10) scale(.9)"><path d="${HEAD}" fill="url(#g)"/>${shine}<rect x="17" y="30" width="66" height="54" rx="25" fill="#fff" opacity=".93"/><g transform="translate(0 2)">${E[eyes]}${M[mouth]}</g></g>` + more, colors, words);
+ezi("ezi", "Ezi", "dots", "smile");
+ezi("eziJoie", "Ezi ravi", "happy", "grin");
+ezi("eziLove", "Ezi amoureux", "hearts", "small", heart(89, 24, .7));
+ezi("eziClin", "Ezi complice", "wink", "tongue");
+ezi("eziDodo", "Ezi dort", "shut", "o", X.zzz);
+add("coeurneon", "Cœur néon", fill(shape, "#2a1650") + line(shape, 7, "url(#g)") + line("M29 46h11l7-14 9 28 6-14h10", 4.5, "#8be9ff"), ["#ff3dcb", "#7c4dff"], "coeur violet lumineux");
+bigHeart("violet", "Cœur violet", ["#c4a7ff", "#5b2fe0"], spark(72, 30, 1), "coeur love violet");
+add("portail", "Portail", oval(50, 50, 44, 44, "url(#g)") + oval(50, 50, 30, 30, "#1b0b45") + line("M50 30q22 0 20 20t-22 18q-15-4-13-18t17-12q9 3 7 12", 4, "#8be9ff") + spark(50, 50, .6), ["#8be9ff", "#7c3aed"], "futur univers");
+add("planete", "Planète EZEN", circ(50, 50, 30, "url(#g)") + oval(40, 40, 8, 5, "#fff", 'opacity=".4"') + `<ellipse cx="50" cy="52" rx="47" ry="14" fill="none" stroke="#ffd23f" stroke-width="5" transform="rotate(-18 50 52)" stroke-dasharray="125 45" stroke-dashoffset="-10"/>` + spark(84, 18, .7), ["#c4a7ff", "#4b1fc4"], "univers espace");
+add("cristal", "Cristal", fill("M50 3l32 30-32 64-32-64z", "url(#g)") + fill("M50 3L36 33l14 64 14-64z", "#fff", 'opacity=".35"') + line("M18 33h64", 3, "#fff"), ["#8be9ff", "#7c3aed"], "diamant futur");
+add("holo", "Hologramme", oval(50, 87, 33, 8, "url(#g)") + fill("M29 83L14 25h72L71 83z", "url(#g)", 'opacity=".35"') + `<g opacity=".92">${mini(25, 17, .5, "url(#g)", E.happy + M.grin)}</g>` + line("M22 34h56M22 48h56M27 62h46", 1.8, "#fff"), ["#8be9ff", "#7c4dff"], "futur 3d");
+add("couronne", "Couronne", fill("M10 80L6 26l25 22L50 14l19 34 25-22-4 54z", "url(#g)") + circ(50, 63, 8, "#ff3d71") + circ(28, 67, 4, "#35b8ff") + circ(72, 67, 4, "#35b8ff"), ["#ffe27a", "#ff9f1a"], "roi reine");
+add("fusee", "Décollage", fill("M50 3q26 22 20 66H30Q24 25 50 3z", "url(#g)") + fill("M30 50L12 78l20-6zM70 50l18 28-20-6z", "#ff3d71") + fill("M40 71h20q-3 20-10 27q-7-7-10-27z", "#ffab00") + circ(50, 35, 10, "#fff", `stroke="${K}" stroke-width="4"`), ["#e3d9ff", "#8b68ff"], "lancement");
+add("eclair", "Énergie", `<path d="M58 3L15 57h28l-7 40 49-59H55z" fill="url(#g)" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`, ["#fff176", "#ffab00"], "eclair rapide");
+add("etoileE", "Étoile EZEN", fill("M50 3q8 39 47 47q-39 8-47 47q-8-39-47-47q39-8 47-47z", "url(#g)") + circ(50, 50, 7, "#fff"), ["#9be7ff", "#7c4dff"], "etoile");
+
+category("flammes", "Flammes EZEN", "flamme");
+const F = "M52 3q5 21 22 34q17 15 12 34q-7 26-36 26T14 72q-3-20 14-37q1 13 9 15Q30 25 52 3z";
+const core = fill("M51 37q27 22 24 37q-5 18-25 18t-25-18q-3-16 26-37z", "#ffe27a", 'opacity=".9"');
+const flame = (id, name, eyes, mouth, colors = O, extra = "", words = "flamme feu") =>
+  add(id, name, fill(F, "url(#g)") + core + (eyes ? `<g transform="translate(12 28) scale(.76)">${E[eyes]}${M[mouth]}</g>` : "") + extra, colors, words);
+flame("flamme", "Flamme", null);
+flame("fJoie", "Flamme joyeuse", "happy", "grin");
+flame("fLove", "Flamme amoureuse", "hearts", "smile", ["#ff8fb5", "#e0245e"], heart(84, 20, .75));
+flame("fCool", "Flamme cool", "dots", "smirk", O, `<g transform="translate(12 28) scale(.76)">${X.glasses}</g>`);
+flame("fClin", "Flamme complice", "wink", "tongue");
+flame("fMdr", "Flamme pliée", "squeeze", "grin", O, drop(16, 58) + drop(84, 58), "flamme rire");
+flame("fColere", "Flamme furieuse", "angry", "sad", ["#ff6b4a", "#b80027"]);
+flame("fTriste", "Flamme triste", "worried", "sad", ["#ffb37a", "#c25b4a"], drop(27, 62));
+flame("fDodo", "Flamme endormie", "shut", "o", ["#c4a7ff", "#5b2fe0"], X.zzz);
+flame("fBleue", "Flamme bleue", "stars", "small", ["#8be9ff", "#2450e0"]);
+flame("fViolette", "Flamme violette", "dots", "smile", ["#d0a8ff", "#6a1fd0"]);
+flame("fReine", "Flamme légendaire", "happy", "teeth", ["#ffd23f", "#ff2d8a"], `<g transform="translate(29 0) scale(.42)">${fill("M10 80L6 26l25 22L50 14l19 34 25-22-4 54z", "#ffd23f", 'stroke="#8a4b00" stroke-width="6"')}</g>`, "flamme couronne roi");
+
+const cache = new Map();
+window.EZEN_EMOJI = {
+  categories: cats,
+  all: lib,
+  has: (id) => Object.hasOwn(lib, id),
+  uri(id) {
+    if (!cache.has(id)) {
+      const { body, colors: [a, b] } = lib[id];
+      cache.set(id, "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${body}</svg>`));
+    }
+    return cache.get(id);
+  }
+};
+})();
+// CLAVIER D'EMOJIS EZEN
+(() => {
+  const Z = window.EZEN_EMOJI;
+  const TOKEN = /:ez-([A-Za-z]+):/;
+  const node = (id) => {
+    const i = document.createElement("img");
+    i.className = "ez";
+    i.src = Z.uri(id);
+    i.alt = Z.all[id].name;
+    i.dataset.ez = id;
+    i.draggable = false;
+    return i;
+  };
+  // texte -> texte + images (jamais de HTML venant d'un message)
+  function text(el, value) {
+    const parts = String(value ?? "").split(TOKEN);
+    el.replaceChildren();
+    parts.forEach((part, i) => {
+      if (i % 2) el.append(Z.has(part) ? node(part) : ":ez-" + part + ":");
+      else if (part) el.append(part);
+    });
+    // un à trois emojis seuls : affichés en grand
+    const found = el.querySelectorAll("img.ez").length;
+    el.classList.toggle("ezbig", found > 0 && found <= 3 && parts.every((p, i) => i % 2 || !p.trim()));
+    return el;
+  }
+  const read = (el) => [...el.childNodes].map(n => n.nodeType === 3 ? n.data
+    : n.dataset?.ez ? ":ez-" + n.dataset.ez + ":"
+    : n.nodeName === "BR" ? "" : read(n)).join("").replace(/[\u00a0\n]/g, " ");
+
+  // zone de saisie qui montre les emojis, avec .value comme un champ normal
+  const carets = new WeakMap();
+  function field(el, placeholder) {
+    el.classList.add("ezfield");
+    el.contentEditable = "true";
+    el.setAttribute("role", "textbox");
+    el.setAttribute("aria-label", placeholder);
+    el.setAttribute("autocapitalize", "sentences");
+    el.setAttribute("enterkeyhint", "send");
+    el.dataset.placeholder = placeholder;
+    const tidy = () => { if (!read(el) && el.childNodes.length) el.replaceChildren(); };
+    Object.defineProperty(el, "value", {
+      get: () => read(el),
+      set: (v) => { text(el, v); el.classList.remove("ezbig"); carets.delete(el); }
+    });
+    el.addEventListener("input", tidy);
+    el.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing) return;
+      e.preventDefault();
+      el.closest("form")?.requestSubmit();
+    });
+    el.addEventListener("paste", (e) => {
+      e.preventDefault();
+      document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\s*\n\s*/g, " "));
+    });
+    el.addEventListener("drop", (e) => e.preventDefault());
+    el.addEventListener("focus", () => close());
+    el.closest("form")?.addEventListener("reset", () => { el.value = ""; });
+    return el;
+  }
+  document.addEventListener("selectionchange", () => {
+    const sel = getSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    const host = (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement)?.closest(".ezfield");
+    if (host) carets.set(host, range.cloneRange());
+  });
+
+  // PANNEAU
+  const load = (k) => { try { return JSON.parse(localStorage.getItem(k) || "[]").filter(Z.has); } catch { return []; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  let recent = load("ez-recents"), fav = load("ez-favoris"), current = "visages", target = null, anchor = null;
+  const make = (tag, className, content) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (content) el.append(content);
+    if (tag === "button") el.type = "button";
+    return el;
+  };
+  const panel = make("div"), top = make("div", "eztop"), search = make("input"), erase = make("button", "", "⌫"),
+    grid = make("div", "ezgrid"), bar = make("div", "ezcats"), tip = make("div", "eztip");
+  panel.id = "ezKb";
+  panel.hidden = tip.hidden = true;
+  search.type = "search";
+  search.placeholder = "Rechercher : chat, amour, feu...";
+  search.setAttribute("aria-label", "Rechercher un emoji");
+  erase.setAttribute("aria-label", "Effacer");
+  top.append(search, erase);
+  panel.append(top, grid, bar, tip);
+
+  const cats = [{ id: "recents", name: "Récents", glyph: "🕘" }, { id: "favoris", name: "Favoris", glyph: "⭐" }, ...Z.categories];
+  cats.forEach(c => {
+    const b = make("button", "", c.glyph || node(c.icon));
+    b.dataset.c = c.id;
+    b.setAttribute("aria-label", c.name);
+    b.onclick = () => { current = c.id; search.value = ""; draw(); };
+    bar.append(b);
+  });
+
+  let tipTimer;
+  function say(message) {
+    tip.textContent = message;
+    tip.hidden = false;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => { tip.hidden = true; }, 1600);
+  }
+  function insert(id) {
+    if (!target) return;
+    const limit = Number(target.dataset.max) || 1000;
+    if (read(target).length + id.length + 5 > limit) return say("Message trop long");
+    const img = node(id), saved = carets.get(target);
+    let range = saved && target.contains(saved.startContainer) ? saved : null;
+    if (!range) { range = document.createRange(); range.selectNodeContents(target); range.collapse(false); }
+    range.deleteContents();
+    range.insertNode(img);
+    range.setStartAfter(img);
+    range.collapse(true);
+    carets.set(target, range);
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+    recent = [id, ...recent.filter(x => x !== id)].slice(0, 28);
+    save("ez-recents", recent);
+  }
+  erase.onclick = () => {
+    if (!target) return;
+    while (target.lastChild && (target.lastChild.nodeName === "BR" || target.lastChild.nodeType === 3 && !target.lastChild.data)) target.lastChild.remove();
+    const last = target.lastChild;
+    if (!last) return;
+    if (last.nodeType === 3 && last.data.length) last.data = [...last.data].slice(0, -1).join("");
+    if (last.nodeType !== 3 || !last.data.length) last.remove();
+    carets.delete(target);
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  function key(id) {
+    const b = make("button", "ezkey" + (fav.includes(id) ? " fav" : ""), node(id));
+    b.title = Z.all[id].name;
+    let timer, held = false;
+    const stop = () => clearTimeout(timer);
+    b.onpointerdown = () => {
+      held = false;
+      timer = setTimeout(() => {   // appui long : favori
+        held = true;
+        const on = fav.includes(id);
+        fav = on ? fav.filter(x => x !== id) : [id, ...fav];
+        save("ez-favoris", fav);
+        say(on ? "Retiré des favoris" : "Ajouté aux favoris ⭐");
+        b.classList.toggle("fav", !on);
+      }, 500);
+    };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+    b.oncontextmenu = (e) => e.preventDefault();
+    b.onclick = () => { if (!held) insert(id); };
+    return b;
+  }
+  const plain = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, " ");
+  function draw() {
+    const q = plain(search.value.trim());
+    let title, list;
+    if (q) {
+      title = "Résultats";
+      list = Z.categories.flatMap(c => c.items.filter(id => plain(Z.all[id].name + " " + Z.all[id].words + " " + c.name).includes(q)));
+    } else if (current === "recents") { title = "Récemment utilisés"; list = recent; }
+    else if (current === "favoris") { title = "Favoris"; list = fav; }
+    else {
+      const c = Z.categories.find(x => x.id === current);
+      title = c.name;
+      list = c.items;
+    }
+    const head = make("h3", "", title + (current === "favoris" || q ? "" : " · reste appuyé pour mettre en favori"));
+    const empty = list.length ? [] : [make("p", "", q ? "Aucun emoji trouvé." : current === "favoris"
+      ? "Reste appuyé sur un emoji pour l’ajouter ici." : "Tes derniers emojis apparaîtront ici.")];
+    grid.replaceChildren(head, ...list.map(key), ...empty);
+    grid.scrollTop = 0;
+    [...bar.children].forEach(b => b.classList.toggle("on", !q && b.dataset.c === current));
+  }
+  search.oninput = draw;
+  search.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); search.blur(); } };
+
+  function close() {
+    if (panel.hidden) return;
+    panel.hidden = true;
+    document.body.classList.remove("ez-open");
+  }
+  // inline : le panneau se range sous la discussion ; sinon il est fixé en bas de l'écran
+  function toggle(input, after) {
+    if (!panel.hidden && target === input) return close();
+    target = input;
+    anchor = input.closest("form");
+    input.blur();
+    panel.classList.toggle("floating", !after);
+    if (after) after.after(panel); else document.body.append(panel);
+    search.value = "";
+    draw();
+    panel.hidden = false;
+    document.body.classList.toggle("ez-open", !after);
+  }
+  // fermé dès qu'on touche ailleurs (changement de page, autre discussion...)
+  document.addEventListener("click", (e) => {
+    if (panel.hidden || !e.target.isConnected || panel.contains(e.target) || anchor?.contains(e.target)) return;
+    close();
+  }, true);
+
+  window.EZEN_KB = { text, field, toggle, close, node };
+})();
+</script>
 
 <!-- NAVIGATION : marche même si Supabase ne se charge pas -->
 <script>
@@ -3261,35 +3758,55 @@ Object.entries(links).forEach(([id, page]) => {
       thread.hidden = !openedPosts.has(post.id);
       thread.className = "thread";
 
-      replies.forEach(reply => {
+      // les réponses se rangent sous le premier commentaire du fil
+      const all = new Map(replies.map(r => [r.id, r]));
+      const rootOf = (r) => { const seen = new Set(); while (all.has(r.parent_id) && !seen.has(r.id)) { seen.add(r.id); r = all.get(r.parent_id); } return r; };
+      let answering = null;
+      const banner = make("div", "answering");
+      banner.hidden = true;
+      const ordered = replies.filter(r => rootOf(r) === r)
+        .flatMap(root => [root, ...replies.filter(r => r !== root && rootOf(r) === root)]);
+      ordered.forEach(reply => {
         const who = byId.get(reply.user_id) || { username: "Membre" };
         const isMine = reply.user_id === me.id;
-        thread.append(make("div", "comment", feedFace(who, () => showProfile(who, !isMine && !known.has(reply.user_id))),
-          make("div", "who", certify(make("strong", "", who.username), reply.user_id), make("p", "", reply.content)),
+        thread.append(make("div", rootOf(reply) === reply ? "comment" : "comment child", feedFace(who, () => showProfile(who, !isMine && !known.has(reply.user_id))),
+          make("div", "who", certify(make("strong", "", who.username), reply.user_id), EZEN_KB.text(make("p", ""), reply.content), action("Répondre", "quiet answer", async () => {
+            answering = { id: rootOf(reply).id, to: rootOf(reply) === reply ? "" : "@" + who.username + " " };
+            banner.replaceChildren("Réponse à " + who.username, action("✕", "quiet", async () => { answering = null; banner.hidden = true; }));
+            banner.hidden = false;
+            input.focus();
+          })),
           action(isMine ? "Supprimer" : "Signaler", "quiet", async () => {
             if (!isMine) return report("comment", reply.id);
-            if (!confirm("Supprimer ce commentaire ?")) return;
+            if (!confirm(replies.some(r => r.parent_id === reply.id) ? "Supprimer ce commentaire et ses réponses ?" : "Supprimer ce commentaire ?")) return;
             check(await client.from("post_comments").delete().eq("id", reply.id));
             await loadFeed();
           })));
       });
 
-      const input = document.createElement("input");
-      input.placeholder = "Écrire un commentaire...";
-      input.maxLength = 300;
-      input.required = true;
+      const input = document.createElement("div");
+      input.dataset.max = "300";
       const send = make("button", "", "Envoyer");
-      const form = make("form", "", input, send);
+      send.type = "submit";
+      const emojis = make("button", "ezopen", EZEN_KB.node("sourire"));
+      emojis.type = "button";
+      emojis.setAttribute("aria-label", "Emojis EZEN");
+      const form = make("form", "", emojis, input, send);
+      EZEN_KB.field(input, "Écrire un commentaire...");
+      emojis.onclick = () => { EZEN_KB.toggle(input); form.scrollIntoView({ block: "center" }); };
       form.onsubmit = async (event) => {
         event.preventDefault();
         if (!input.value.trim()) return;
+        if (input.value.trim().length > 300) return showMessage("feedMessage", "Commentaire trop long.");
+        EZEN_KB.close();
         send.disabled = true;
-        const { error } = await client.from("post_comments").insert({ post_id: post.id, content: input.value.trim() });
+        const { error } = await client.from("post_comments").insert({ post_id: post.id, content: ((answering?.to || "") + input.value.trim()).slice(0, 300),
+          ...(answering && { parent_id: answering.id }) });
         send.disabled = false;
         if (error) return showMessage("feedMessage", "Erreur : " + error.message);
         await loadFeed();
       };
-      thread.append(form);
+      thread.append(banner, form);
 
       const toggleThread = async () => {
         thread.hidden = !thread.hidden;
@@ -3740,7 +4257,7 @@ Object.entries(links).forEach(([id, page]) => {
     info.textContent = person.username;
     certify(info, person.id);
     const small = document.createElement("small");
-    small.textContent = note;
+    EZEN_KB.text(small, note).classList.remove("ezbig");
     info.append(small);
     div.append(dot, info);
     if (meta) {
@@ -4295,6 +4812,7 @@ Object.entries(links).forEach(([id, page]) => {
   };
 
   $("stickerButton").onclick = () => {
+    EZEN_KB.close();
     if (!$("stickerSheet").hidden) return closeStickers();
     document.activeElement?.blur();
     $("stickerSheet").hidden = false;
@@ -4403,7 +4921,7 @@ Object.entries(links).forEach(([id, page]) => {
     who.textContent = !original ? "Message" : original.sender_id === me.id ? "Toi"
       : friend.group ? names.get(original.sender_id)?.username || "Membre" : friend.username;
     const text = document.createElement("div");
-    text.textContent = original ? original.content : "Message plus ancien";
+    EZEN_KB.text(text, original ? original.content : "Message plus ancien").classList.remove("ezbig");
     box.replaceChildren(who, text);
   }
 
@@ -4493,7 +5011,9 @@ Object.entries(links).forEach(([id, page]) => {
     editing = selected.id;
     const who = document.createElement("b");
     who.textContent = "Modification";
-    $("replyQuote").replaceChildren(who, selected.content);
+    const quoted = EZEN_KB.text(document.createElement("span"), selected.content);
+    quoted.classList.remove("ezbig");
+    $("replyQuote").replaceChildren(who, quoted);
     $("replyBar").hidden = false;
     $("chatInput").value = selected.content;
     $("chatInput").focus();
@@ -4634,8 +5154,8 @@ Object.entries(links).forEach(([id, page]) => {
       loaded.set(m.id, m);
       if (m.once) paintOnce(div.querySelector(".once"), m);
       const text = div.querySelector(".text");
-      if (text) text.textContent = text.classList.contains("answer")
-        ? m.content.replace(/^Réponse à ta story : /, "") : m.content;
+      if (text) EZEN_KB.text(text, text.classList.contains("answer")
+        ? m.content.replace(/^Réponse à ta story : /, "") : m.content);
       const time = div.querySelector("time");
       time.textContent = stamp(m);
       time.classList.toggle("read", mine && !!m.read_at);
@@ -4707,7 +5227,7 @@ Object.entries(links).forEach(([id, page]) => {
         about.textContent = mine ? "Tu as répondu à sa story" : "A répondu à ta story";
         const reply = document.createElement("span");
         reply.className = "text answer";
-        reply.textContent = answer[1];
+        EZEN_KB.text(reply, answer[1]);
         img.alt = "Story";
         const linked = /\.s([\w-]+)\.jpg$/.exec(m.image_path);
         if (linked) img.onclick = (e) => { e.stopPropagation(); reopenStory(linked[1]); };
@@ -4728,7 +5248,7 @@ Object.entries(links).forEach(([id, page]) => {
     } else {
       const text = document.createElement("span");
       text.className = "text";
-      text.textContent = m.content;
+      EZEN_KB.text(text, m.content);
       div.append(text);
     }
     const time = document.createElement("time");
@@ -4808,7 +5328,7 @@ Object.entries(links).forEach(([id, page]) => {
         client.storage.from("chat").remove([path]).then(() => {});
       } else {
         el = document.createElement("p");
-        el.textContent = secret;
+        EZEN_KB.text(el, secret);
       }
       $("onceBody").replaceChildren(el);
       $("onceViewer").hidden = false;
@@ -4900,6 +5420,7 @@ Object.entries(links).forEach(([id, page]) => {
     showStatus();
     $("themeSheet").hidden = true;
     closeStickers();
+    EZEN_KB.close();
     $("themeButton").hidden = !!member.group;
     setOnce(false);
     closeOnce();
@@ -4914,7 +5435,8 @@ Object.entries(links).forEach(([id, page]) => {
   }
 
   // Le bouton emoji ouvre le clavier du téléphone
-  $("emojiButton").onclick = () => $("chatInput").focus();
+  EZEN_KB.field($("chatInput"), "Message...");
+  $("emojiButton").onclick = () => { closeStickers(); EZEN_KB.toggle($("chatInput"), $("chatForm")); };
 
   $("chatPhoto").onclick = () => $("chatFile").click();
   $("chatFile").onchange = async () => {
@@ -5072,6 +5594,7 @@ Object.entries(links).forEach(([id, page]) => {
   handleForm("chatForm", "chatMessage", "", async () => {
     const content = $("chatInput").value.trim();
     if (!content) return;
+    if (content.length > 1000) throw new Error("message trop long");
     if (editing) {
       const id = editing, to = friend;
       const { data, error } = await client.from("messages")
@@ -5331,7 +5854,7 @@ html body #onceButton[hidden],#onceViewer[hidden]{display:none}
   const ordre = ["chats", "stories", "feed", "profile"];
   let start = null;
   const bloque = (el) => {
-    if (el.closest("input, textarea, select, canvas, video, audio, nav")) return true;
+    if (el.closest("input, textarea, select, canvas, video, audio, nav, .ezfield, #ezKb")) return true;
     for (; el && el !== document.body; el = el.parentElement)   // bandes qui défilent déjà de côté
       if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     return false;
@@ -5438,6 +5961,44 @@ html body:has(#viewer:not([hidden])) nav#nav{display:none}
 html body #viewerCaption{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 140px);margin:0 auto;width:fit-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:14px;background:#000b;color:#fff;text-align:center;overflow-wrap:anywhere;pointer-events:none}
 #viewerCaption[hidden],#postPreviewVideo[hidden],#postPreviewImage[hidden]{display:none}
 #postPreviewVideo,video.postphoto{width:100%;max-height:460px;border-radius:16px;background:#000}
+/* réponses aux commentaires */
+html body #feed .comment.child{margin-left:38px}
+html body #feed .comment button.answer{display:block;width:auto;margin:2px 0 0;padding:2px 0;background:none;border:0;box-shadow:none;font-size:12px;font-weight:700;color:var(--gris)}
+html body #feed .answering{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12.5px;color:var(--gris)}
+html body #feed .answering[hidden]{display:none}
+html body #feed .answering button{width:auto;margin:0;padding:2px 8px;background:none;border:0;box-shadow:none}
+/* clavier d'emojis EZEN */
+html body img.ez{display:inline-block;width:1.55em;height:1.55em;min-width:0;min-height:0;max-width:none;max-height:none;margin:0 1px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;object-fit:contain;vertical-align:-.38em}
+html body .ezbig img.ez{width:56px;height:56px}
+.ezfield{flex:1;min-width:0;max-height:88px;overflow-y:auto;padding:10px 8px;font-size:16px;line-height:1.5;text-align:left;outline:0;overflow-wrap:anywhere;white-space:pre-wrap;-webkit-user-select:text;user-select:text;cursor:text}
+.ezfield:empty::before{content:attr(data-placeholder);color:#8d87a8;pointer-events:none}
+html body .ezfield img.ez{width:24px;height:24px}
+html body #feed .thread form .ezfield{border:1px solid #8884;border-radius:16px;padding:7px 12px}
+html body #feed .thread form .ezopen{flex:none;width:34px;height:34px;margin:0;padding:4px;background:none;border:0;box-shadow:none}
+html body .ezopen img.ez{width:26px;height:26px;margin:0}
+html body #ezKb{display:flex;flex-direction:column;position:relative;flex:none;width:100%;height:min(46vh,380px);padding:10px 8px calc(env(safe-area-inset-bottom) + 2px);background:#1c1927;border-radius:20px 20px 0 0;color:#f1ece1;box-sizing:border-box}
+html body #ezKb[hidden]{display:none}
+html body #ezKb.floating{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;z-index:60}
+html body.ez-open{padding-bottom:min(46vh,380px)}
+html body.ez-open nav#nav{display:none}
+html body #chat:has(#ezKb:not([hidden])) #chatList{height:auto;flex:1;min-height:0}
+html body #ezKb .eztop{display:flex;gap:6px;flex:none}
+html body #ezKb .eztop input{flex:1;min-width:0;margin:0;padding:9px 14px;font-size:16px;border:0;border-radius:14px;background:#ffffff12;color:#f1ece1}
+html body #ezKb button{width:auto;height:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;color:inherit;min-width:0;border-radius:12px;-webkit-tap-highlight-color:transparent}
+html body #ezKb .eztop button{width:42px;font-size:20px;background:#ffffff12}
+html body #ezKb .ezgrid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-content:start;margin-top:6px}
+html body #ezKb h3,html body #ezKb p{grid-column:1/-1;margin:6px 4px 2px;font-size:12px;font-weight:600;color:#9d97ad}
+html body #ezKb p{text-align:center;font-size:13px}
+html body #ezKb .ezkey{aspect-ratio:1;display:grid;place-items:center;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html body #ezKb .ezkey img.ez{width:84%;height:84%;margin:0;pointer-events:none}
+html body #ezKb .ezkey:active{background:#ffffff1c}
+html body #ezKb .ezkey.fav::after{content:"★";position:absolute;top:0;right:2px;font-size:10px;color:#ffd23f}
+html body #ezKb .ezcats{flex:none;display:flex;gap:2px;overflow-x:auto;touch-action:pan-x;padding:6px 0;border-top:1px solid #ffffff14}
+html body #ezKb .ezcats button{flex:none;width:38px;height:38px;display:grid;place-items:center;font-size:20px}
+html body #ezKb .ezcats img.ez{width:26px;height:26px;margin:0;pointer-events:none}
+html body #ezKb .ezcats button.on{background:#6f45f6}
+html body #ezKb .eztip{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);background:#000e;color:#fff;border-radius:99px;padding:7px 14px;font-size:12.5px;white-space:nowrap;pointer-events:none}
+html body #ezKb .eztip[hidden]{display:none}
 </style>
 <script>
 /* EZEN — mode clair / sombre et verre (apparence seulement, rien n'est envoyé à la base) */
