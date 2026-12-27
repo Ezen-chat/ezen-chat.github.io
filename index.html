@@ -1359,6 +1359,7 @@ html body #storyChoice button{margin:12px 0 0}
     </div>
     <input id="search" type="search" placeholder="Rechercher une discussion...">
     <div id="membersMessage" class="message"></div>
+    <div id="officialRow" hidden></div>
     <div id="memberList"></div>
     <div id="friendList"></div>
     <div id="feed">
@@ -1369,7 +1370,7 @@ html body #storyChoice button{margin:12px 0 0}
           <button type="submit" id="postSend" aria-label="Publier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10.5l7 3 3 7zM21 3L10 13.500"/></svg></button>
         </div>
         <div class="tools">
-          <button type="button" id="photoTool"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5.5-5 4 3.500 3-2.500 4 3.500"/></svg>Photo</button>
+          <button type="button" id="photoTool"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5.5-5 4 3.500 3-2.500 4 3.500"/></svg>Photo/Vidéo</button>
           <button type="button" id="themeTool"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.500-2-1-1.800.2-3 2-3H18c2 0 3-1.300 3-3.500C21 7 17 3 12 3z"/><path d="M7.500 12h.01M9.500 7.500h.01M14.500 7.500h.01"/></svg>Thème</button>
           <button type="button" id="moodTool"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14.500c2 2.500 6 2.500 8 0M9 9.500h.01M15 9.500h.01"/></svg>Humeur</button>
         </div>
@@ -1377,8 +1378,9 @@ html body #storyChoice button{margin:12px 0 0}
           <button type="button" role="radio" data-audience="public" aria-checked="true">Public<small>Tout EZEN</small></button>
           <button type="button" role="radio" data-audience="friends" aria-checked="false">Privé<small>Mes amis</small></button>
         </div>
-        <input id="postFile" type="file" accept="image/*" hidden>
+        <input id="postFile" type="file" accept="image/*,video/*" hidden>
         <div id="postPreview" hidden><img id="postPreviewImage" alt="Photo à publier">
+          <video id="postPreviewVideo" controls playsinline hidden></video>
           <button type="button" id="postPhotoRemove" aria-label="Retirer la photo">✕</button></div>
         <div id="postEmojis" class="hidden"></div>
         <div id="postThemes" class="hidden"></div>
@@ -1526,6 +1528,7 @@ html body #storyChoice button{margin:12px 0 0}
 
   <div id="storyChoice" class="overlay" hidden><div class="card">
     <h3>Qui peut voir ta story ?</h3>
+    <input id="storyCaption" type="text" maxlength="150" placeholder="Ajouter une légende (facultatif)" autocomplete="off">
     <button type="button" data-visibility="friends">Mes amis</button>
     <button type="button" data-visibility="public">Public : tous les inscrits</button>
     <button type="button" class="secondary" data-visibility="">Annuler</button>
@@ -1554,6 +1557,7 @@ html body #storyChoice button{margin:12px 0 0}
       <button type="button" id="viewerClose" aria-label="Fermer">✕</button></div>
     <img id="viewerImage" alt="Story">
     <video id="viewerVideo" playsinline hidden crossorigin="anonymous"></video>
+    <p id="viewerCaption" hidden></p>
     <button type="button" id="viewerSound" hidden></button>
     <button type="button" id="viewerViews" hidden></button>
     <div id="viewsList" hidden></div>
@@ -1941,6 +1945,7 @@ Object.entries(links).forEach(([id, page]) => {
     if (error) return showMessage("profileMessage", "Erreur : " + error.message);
     $("profileUsername").value = data.username;
     $("heroName").textContent = data.username;
+    certify($("heroName"), me.id);
     $("heroBio").textContent = data.bio || "";
     $("profileBio").value = data.bio;
     $("setOnline").value = data.show_online === false ? "0" : "1";
@@ -2220,6 +2225,7 @@ Object.entries(links).forEach(([id, page]) => {
     const current = viewed = { person, id, fromChat };
     setAvatar($("friendAvatar"), person);
     $("friendName").textContent = person.username;
+    certify($("friendName"), person.id);
     $("friendBio").textContent = person.bio || "";
     $("badgesTitle").textContent = "Badges de " + person.username;
     $("friendCount").hidden = $("friendFlame").hidden = true;
@@ -2507,7 +2513,10 @@ Object.entries(links).forEach(([id, page]) => {
     const when = document.createElement("small");
     when.textContent = day(story.created_at) + " à " + hour(story.created_at) +
       (story.visibility === "public" ? " · Public" : " · Amis");
-    $("viewerName").replaceChildren(author.label, when);
+    const who = certify(make("span", "", author.label), author.id);
+    $("viewerName").replaceChildren(who, when);
+    $("viewerCaption").textContent = story.caption || "";
+    $("viewerCaption").hidden = !story.caption;
     $("viewer").classList.add("loading");
     const url = isVideo(story.path) ? await storyUrl(story.path) : await storyPhoto(story.path);
     if (queue[position] !== story) return;
@@ -2664,7 +2673,11 @@ Object.entries(links).forEach(([id, page]) => {
 
     async function keep(pkcs8, pub) {
       mine = { pub, priv: await crypto.subtle.importKey("pkcs8", pkcs8, curve, false, ["deriveBits"]) };
-      try { await store("readwrite", s => s.put(mine, me.id)); } catch {}
+      navigator.storage?.persist?.().catch(() => {});   // demande au téléphone de ne pas l'effacer
+      for (let essai = 0; essai < 3; essai++) {
+        try { await store("readwrite", s => s.put(mine, me.id)); break; }
+        catch { await new Promise(ok => setTimeout(ok, 500)); }
+      }
       state = "ready";
     }
     const secrets = new Map();
@@ -2701,7 +2714,11 @@ Object.entries(links).forEach(([id, page]) => {
         if (missing(pub.error) || missing(secret.error)) return void (state = "off");
         if (pub.error || secret.error || !window.crypto?.subtle) return void (state = "error");
         let local = null;
-        try { local = await store("readonly", s => s.get(me.id)); } catch {}
+        // le téléphone peut rater la première lecture juste après un redémarrage
+        for (let essai = 0; essai < 4 && !local; essai++) {
+          if (essai) await new Promise(ok => setTimeout(ok, 500 * essai));
+          try { local = await store("readonly", s => s.get(me.id)); } catch {}
+        }
         if (local && local.pub === pub.data?.public_key) { mine = local; state = "ready"; return; }
         if (secret.data && pub.data) {
           state = "locked";   // aucune fenêtre à l'ouverture
@@ -3002,12 +3019,13 @@ Object.entries(links).forEach(([id, page]) => {
   document.querySelectorAll("#storyChoice button").forEach(b => b.onclick = () => {
     $("storyChoice").hidden = true;
     if (b.dataset.visibility) publishStory(b.dataset.visibility);
-    else $("storyFile").value = "";
+    else $("storyFile").value = $("storyCaption").value = "";
   });
 
   async function publishStory(visibility) {
     const file = $("storyFile").files[0];
     if (!file) return;
+    const caption = $("storyCaption").value.trim();
     showMessage("membersMessage", "Publication de la story...");
     try {
       let blob = file, type = file.type, extension;
@@ -3023,14 +3041,14 @@ Object.entries(links).forEach(([id, page]) => {
       if (up.error) throw up.error;
       // sans la mise à jour SQL, une story publique échoue (rien n'est élargi par erreur)
       const { error } = await client.from("stories")
-        .insert({ path, ...(visibility === "public" && { visibility }) });
+        .insert({ path, ...(visibility === "public" && { visibility }), ...(caption && { caption }) });
       if (error) { await client.storage.from("stories").remove([path]); throw error; }
       showMessage("membersMessage", "Story publiée pour 24 heures.");
       loadStories();
     } catch (error) {
       showMessage("membersMessage", "Erreur : " + error.message);
     } finally {
-      $("storyFile").value = "";
+      $("storyFile").value = $("storyCaption").value = "";
     }
   }
 
@@ -3104,7 +3122,7 @@ Object.entries(links).forEach(([id, page]) => {
     closeProfile();
     const avatar = make("span", "avatar");
     setAvatar(avatar, person);
-    const sheet = make("div", "sheet", avatar, make("h3", "", person.username),
+    const sheet = make("div", "sheet", avatar, certify(make("h3", "", person.username), person.id),
       make("p", "", person.bio || "Pas encore de bio."));
     if (canAdd) sheet.append(action("+ Ajouter en ami", "", async () => {
       check(await client.rpc("add_friend", { target: person.id }));
@@ -3136,6 +3154,30 @@ Object.entries(links).forEach(([id, page]) => {
     return button;
   }
 
+  let verified = new Set();
+  async function loadVerified() {
+    const { data } = await client.from("ezen_verified").select("user_id");
+    if (data) verified = new Set(data.map(x => x.user_id));
+  }
+  function certify(el, id) {
+    if (!verified.has(id)) return el;
+    const mark = document.createElement("i");
+    mark.className = "certif";
+    mark.title = "Compte certifié";
+    el.append(mark);
+    return el;
+  }
+  // les nouveaux peuvent écrire au compte officiel
+  async function officialContact(people, links) {
+    const box = $("officialRow");
+    const person = people.find(p => verified.has(p.id));
+    const link = person && links.find(l => l.requester_id === person.id || l.addressee_id === person.id);
+    box.hidden = !person || link?.status === "accepted";
+    if (box.hidden) return box.replaceChildren();
+    person.link = !link ? "" : link.requester_id === me.id ? "sent" : "received";
+    box.replaceChildren(personLine(person, "Compte officiel EZEN · Questions et aide"));
+  }
+
   async function authors(ids) {
     const found = await client.rpc("feed_profiles", { ids });
     if (!found.error && found.data) return found;
@@ -3151,6 +3193,7 @@ Object.entries(links).forEach(([id, page]) => {
 
   async function loadFeed() {
     const turn = ++feedTurn;
+    await loadVerified();
     const posts = await client.from("posts").select("*").order("id", { ascending: false }).limit(50);
     if (turn !== feedTurn || !me) return;
     if (posts.error) return showMessage("feedMessage", "Erreur : " + posts.error.message);
@@ -3180,7 +3223,7 @@ Object.entries(links).forEach(([id, page]) => {
       const author = byId.get(post.user_id) || { username: "Membre" };
       const mine = post.user_id === me.id;
       const open = () => showProfile(author, !mine && !known.has(post.user_id));
-      const name = action(author.username, "", async () => open());
+      const name = certify(action(author.username, "", async () => open()), post.user_id);
       const when = make("small", "", ago(post.created_at) + (post.visibility === "friends" ? " · Privé, amis" : " · Public"));
       const menu = make("div", "menu");
       menu.hidden = true;
@@ -3222,7 +3265,7 @@ Object.entries(links).forEach(([id, page]) => {
         const who = byId.get(reply.user_id) || { username: "Membre" };
         const isMine = reply.user_id === me.id;
         thread.append(make("div", "comment", feedFace(who, () => showProfile(who, !isMine && !known.has(reply.user_id))),
-          make("div", "who", make("strong", "", who.username), make("p", "", reply.content)),
+          make("div", "who", certify(make("strong", "", who.username), reply.user_id), make("p", "", reply.content)),
           action(isMine ? "Supprimer" : "Signaler", "quiet", async () => {
             if (!isMine) return report("comment", reply.id);
             if (!confirm("Supprimer ce commentaire ?")) return;
@@ -3260,7 +3303,7 @@ Object.entries(links).forEach(([id, page]) => {
         withIcon("heart", action("J'aime", own ? "liked" : "", async () => { picker.hidden = !picker.hidden; })),
         withIcon("comment", action("Commenter", "", toggleThread)),
         withIcon("share", action("Partager", "", async () => {
-          const text = (post.image_path && post.content === "📷" ? "Une photo" : post.content) + "\n— " + author.username + " sur EZEN " + location.origin + location.pathname;
+          const text = (post.image_path && post.content === "📷" ? (isVideo(post.image_path) ? "Une vidéo" : "Une photo") : post.content) + "\n— " + author.username + " sur EZEN " + location.origin + location.pathname;
           if (navigator.share) return navigator.share({ text }).catch(() => {});
           await navigator.clipboard.writeText(text);
           showMessage("feedMessage", "Copié !");
@@ -3287,6 +3330,10 @@ Object.entries(links).forEach(([id, page]) => {
     postPhoto = null;
     if ($("postPreviewImage").src) URL.revokeObjectURL($("postPreviewImage").src);
     $("postPreviewImage").removeAttribute("src");
+    const video = $("postPreviewVideo");
+    if (video.src) URL.revokeObjectURL(video.src);
+    video.removeAttribute("src");
+    video.load();
     $("postPreview").hidden = true;
     $("postFile").value = "";
   }
@@ -3297,20 +3344,26 @@ Object.entries(links).forEach(([id, page]) => {
     if (!file) return;
     clearMessage("feedMessage");
     try {
-      const blob = await jpeg(file, 1280);   // plus légère, sans la localisation
+      const video = file.type.startsWith("video/");
+      if (video) checkVideo(file);
+      const blob = video ? file : await jpeg(file, 1280);   // photo plus légère, sans la localisation
       clearPostPhoto();
       postPhoto = blob;
-      $("postPreviewImage").src = URL.createObjectURL(blob);
+      $(video ? "postPreviewVideo" : "postPreviewImage").src = URL.createObjectURL(blob);
+      $("postPreviewImage").hidden = video;
+      $("postPreviewVideo").hidden = !video;
       $("postPreview").hidden = false;
     } catch (error) {
-      showMessage("feedMessage", "Impossible de lire cette photo.");
+      clearPostPhoto();
+      showMessage("feedMessage", file.type.startsWith("video/") ? "Erreur : " + error.message : "Impossible de lire cette photo.");
     }
   };
 
   function postImage(path) {
-    const img = make("img", "postphoto");
-    img.alt = "Photo publiée";
-    img.loading = "lazy";
+    const video = isVideo(path);
+    const img = make(video ? "video" : "img", "postphoto");
+    if (video) { img.controls = true; img.playsInline = true; img.preload = "metadata"; }
+    else { img.alt = "Photo publiée"; img.loading = "lazy"; }
     const known = postLinks.get(path);
     if (known && known.until > Date.now()) img.src = known.url;
     else client.storage.from("posts").createSignedUrl(path, 3600).then(({ data, error }) => {
@@ -3335,8 +3388,9 @@ Object.entries(links).forEach(([id, page]) => {
     if (!content && !postPhoto) return;
     if (!postPhoto) check(await client.from("posts").insert({ topic: "Pensées", content, bg: theme_, ...privacy }));
     else {
-      const path = `${me.id}/${Date.now()}.jpg`;
-      const up = await client.storage.from("posts").upload(path, postPhoto, { contentType: "image/jpeg" });
+      const type = postPhoto.type || "image/jpeg";
+      const path = `${me.id}/${Date.now()}.${VIDEOS[type] || "jpg"}`;
+      const up = await client.storage.from("posts").upload(path, postPhoto, { contentType: type });
       if (up.error) throw up.error;
       // "📷" : photo sans légende (le texte reste obligatoire dans la base)
       const { error } = await client.from("posts")
@@ -3627,8 +3681,9 @@ Object.entries(links).forEach(([id, page]) => {
         card.append(title, info(item.text),
           info(item.total + (item.total > 1 ? " signalements" : " signalement")));
         if (item.image_path) {
-          const img = document.createElement("img");
-          img.alt = "Photo signalée";
+          const img = document.createElement(isVideo(item.image_path) ? "video" : "img");
+          img.controls = true;
+          img.alt = "Contenu signalé";
           client.storage.from("posts").createSignedUrl(item.image_path, 600)
             .then(({ data }) => { if (data) img.src = data.signedUrl; });
           card.append(img);
@@ -3683,6 +3738,7 @@ Object.entries(links).forEach(([id, page]) => {
     const info = document.createElement("div");
     info.className = "info";
     info.textContent = person.username;
+    certify(info, person.id);
     const small = document.createElement("small");
     small.textContent = note;
     info.append(small);
@@ -3744,9 +3800,11 @@ Object.entries(links).forEach(([id, page]) => {
     const waiting = await client.from("messages").select("sender_id")
       .eq("recipient_id", me.id).is("read_at", null);
     await E2E.open(msgs.data);
+    await loadVerified();
     if (turn !== loading) return;
     const error = links.error || people.error || msgs.error || groups.error || members.error;
     if (error) return showMessage("membersMessage", "Erreur : " + error.message);
+    officialContact(people.data, links.data);
     const byId = new Map(people.data.map(p => [p.id, p]));
     const flames = new Map((fire.data || []).map(f => [f.friend_id, f.days]));
     const remove = (id) => () => client.from("friendships").delete().eq("id", id);
@@ -4832,6 +4890,7 @@ Object.entries(links).forEach(([id, page]) => {
     cancelReply();
     $("sheet").hidden = true;
     $("chatName").textContent = member.username;
+    certify($("chatName"), member.id);
     timer = 0;
     showTimer();
     hideTyping();
@@ -5052,7 +5111,7 @@ Object.entries(links).forEach(([id, page]) => {
     const avatar = make("span", "avatar");
     setAvatar(avatar, person);
     const line = make("div", "found", avatar,
-      make("span", "who", make("strong", "", person.username), make("small", "", note)));
+      make("span", "who", certify(make("strong", "", person.username), person.id), make("small", "", note)));
     const label = { accepted: "Déjà amis", sent: "Invitation envoyée", received: "Voir l’invitation" }[person.link] || "Ajouter";
     const button = make("button", "", label);
     button.type = "button";
@@ -5369,6 +5428,16 @@ html body #look input{width:100%;accent-color:var(--violet);background:none;padd
 #look .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--gris)}
 @media (prefers-reduced-transparency:reduce){html{--t:.97!important}}
 @media (prefers-reduced-motion:reduce){html body *{animation:none!important;transition:none!important}}
+/* story ouverte : la barre du bas disparaît */
+html body:has(#viewer:not([hidden])) nav#nav{display:none}
+/* compte certifié */
+.certif{display:inline-block;width:16px;height:16px;margin-left:5px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%232f9bff'/%3E%3Cpath d='M7 12.5l3.2 3.2L17 9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+#officialRow .found{margin-bottom:10px}
+#officialRow[hidden],#members:not([data-tab=chats]) #officialRow{display:none}
+/* légende des stories */
+html body #viewerCaption{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 140px);margin:0 auto;width:fit-content;max-width:calc(100% - 32px);padding:8px 14px;border-radius:14px;background:#000b;color:#fff;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+#viewerCaption[hidden],#postPreviewVideo[hidden],#postPreviewImage[hidden]{display:none}
+#postPreviewVideo,video.postphoto{width:100%;max-height:460px;border-radius:16px;background:#000}
 </style>
 <script>
 /* EZEN — mode clair / sombre et verre (apparence seulement, rien n'est envoyé à la base) */
