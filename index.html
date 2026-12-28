@@ -2337,7 +2337,7 @@ Object.entries(links).forEach(([id, page]) => {
     me = user;
     if (recovering) return showPage("newpassword");
     E2E.start();
-    openMembers();
+    showView("feed");   // EZEN s'ouvre sur Découvrir
     listen();
     ping();
     purge();
@@ -6014,7 +6014,7 @@ html body #onceButton[hidden],#onceViewer[hidden]{display:none}
 <script>
 // Glisser à gauche ou à droite pour changer de page
 (function () {
-  const ordre = ["chats", "stories", "feed", "profile"];
+  const ordre = ["feed", "chats", "stories", "profile"];
   let start = null;
   const bloque = (el) => {
     if (el.closest("input, textarea, select, canvas, video, audio, nav, .ezfield, #ezKb")) return true;
@@ -6339,5 +6339,66 @@ html body #followPage .fhead button{width:40px;height:40px;margin:0;padding:0;fo
 html body #chat .bubble .avatar.mini{overflow:hidden}
 html body #chat .bubble .avatar.mini > img{display:block;width:100%;height:100%;min-height:0;max-height:none;margin:0;padding:0;object-fit:cover;object-position:center;border-radius:inherit}
 </style>
+<style>
+/* EZEN : Découvrir revient dans la barre du bas, en premier */
+html body nav#nav button[data-view="feed"]{display:flex;order:-1}
+html body #soundChoices{display:flex;gap:6px}
+html body #soundChoices button{flex:1;min-width:0;margin:0;padding:9px 4px;font-size:13px;border:0;border-radius:99px;background:#8b7cb52e;color:inherit;box-shadow:none}
+html body #soundChoices button.on{background:var(--violet);color:#fff}
+</style>
+<script>
+// EZEN : sons doux au toucher (au choix dans Profil)
+(function () {
+  // [fréquence de départ, de fin, durée, volume]
+  const SONS = { Feutre: [170, 120, .06, .12], Bois: [320, 210, .05, .09], Goutte: [560, 780, .07, .04], Aucun: null };
+  let choix = "Feutre", ac;
+  try { const garde = localStorage.getItem("ezenSon"); if (garde in SONS) choix = garde; } catch {}
+
+  function joue(k) {
+    const son = SONS[choix], vocal = document.getElementById("recordBar");
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!son || !Audio || (vocal && !vocal.hidden)) return;   // silence pendant un message vocal
+    ac = ac || new Audio();
+    ac.resume().catch(() => {});
+    const t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain(), f = ac.createBiquadFilter();
+    const h = k * (.97 + Math.random() * .06);
+    o.frequency.setValueAtTime(son[0] * h, t);
+    o.frequency.exponentialRampToValueAtTime(son[1] * h, t + son[2]);
+    f.type = "lowpass"; f.frequency.value = 1200;
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(son[3], t + .006);
+    v.gain.exponentialRampToValueAtTime(.001, t + son[2]);
+    o.connect(f).connect(v).connect(ac.destination);
+    o.start(t); o.stop(t + son[2] + .02);
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("button, [role=button], .member") && !e.target.closest("#soundChoices")) joue(.85);
+  }, true);
+  document.addEventListener("input", (e) => {
+    if (!e.target.matches("input[type=range], input[type=file]")) joue(1);
+  }, true);
+
+  const sortie = document.getElementById("logoutButton");
+  if (!sortie) return;
+  const panneau = document.createElement("div");
+  panneau.className = "panel";
+  panneau.innerHTML = '<h3>Sons au toucher</h3><div id="soundChoices"></div>';
+  sortie.before(panneau);
+  for (const nom in SONS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = nom;
+    b.className = nom === choix ? "on" : "";
+    b.onclick = () => {
+      choix = nom;
+      try { localStorage.setItem("ezenSon", nom); } catch {}
+      [...b.parentNode.children].forEach(x => x.classList.toggle("on", x === b));
+      joue(.85);
+    };
+    panneau.lastElementChild.append(b);
+  }
+})();
+</script>
 </body>
 </html>
