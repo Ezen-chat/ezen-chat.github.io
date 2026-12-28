@@ -3721,18 +3721,12 @@ Object.entries(links).forEach(([id, page]) => {
     showMessage("feedMessage", "Merci, c'est signalé.");
   }
 
-  // DIAGNOSTIC temporaire : à retirer une fois le problème trouvé
-  const diag = (t) => showMessage("feedMessage", "Diagnostic v5 : " + t);
-  window.addEventListener("error", (e) => diag("erreur " + e.message));
-  window.addEventListener("unhandledrejection", (e) => diag("erreur " + (e.reason?.message || e.reason)));
   async function loadFeed() {
     const turn = ++feedTurn;
     await loadVerified();
     const posts = await client.from("posts").select("*").order("id", { ascending: false }).limit(50);
     if (turn !== feedTurn || !me) return;
     if (posts.error) return showMessage("feedMessage", "Erreur : " + posts.error.message);
-    const recus = posts.data.length, miens = posts.data.filter(p => p.user_id === me.id).length;
-    diag(recus + " posts reçus, dont " + miens + " à toi");
     const ids = posts.data.map(p => p.id);
     const [likes, comments, links] = await Promise.all([
       client.from("post_likes").select("*").in("post_id", ids),
@@ -3877,7 +3871,6 @@ Object.entries(links).forEach(([id, page]) => {
         stats, footer, picker, thread);
     }));
     if (!posts.data.length) $("postList").replaceChildren("Rien ici pour le moment. Sois le premier à publier !");
-    diag(recus + " posts reçus, dont " + miens + " à toi ; " + $("postList").querySelectorAll("article").length + " affichés, hauteur " + Math.round($("postList").getBoundingClientRect().height));
   }
 
   $("tabs").addEventListener("click", (event) => {
