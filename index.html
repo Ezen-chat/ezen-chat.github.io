@@ -6123,5 +6123,34 @@ body #viewer:not([hidden]) { visibility: visible; }
   }, { passive: false });
 })();
 </script>
+<style>
+/* EZEN CLAVIER : garder le plus de messages possible à l'écran */
+html body #chat #chatMessage:empty{display:none}
+html body #chat.active.kb{padding-top:calc(env(safe-area-inset-top) + 2px);padding-bottom:4px}
+html body #chat.kb #e2eNote{display:none}
+html body #chat.kb .chathead .round,html body #chat.kb .chathead .avatar{width:32px;height:32px}
+html body #chat.kb .chathead h2{font-size:17px}
+html body #chat.kb .chathead small{font-size:11px}
+html body #chat.kb #chatList{gap:6px;padding-block:4px}
+html body #chat.kb #typing{margin-bottom:2px}
+html body #chat.kb #replyBar{margin-bottom:4px}
+html body #chat.kb #replyQuote{max-height:40px;overflow:hidden}
+html body #chat.kb #chatForm .composer{padding-block:0}
+html body #chat.kb #chatForm #sendButton{width:46px;height:46px}
+</style>
+<script>
+(() => {
+  const chat = document.getElementById("chat"), list = document.getElementById("chatList"), vv = window.visualViewport;
+  // on reste sur le dernier message quand la liste rétrécit (clavier, barre de réponse)
+  let stick = true;
+  list.addEventListener("scroll", () => stick = list.scrollHeight - list.scrollTop - list.clientHeight < 80, { passive: true });
+  new ResizeObserver(() => { if (stick) list.scrollTop = list.scrollHeight; }).observe(list);
+  if (!vv) return;
+  const kb = () => chat.classList.toggle("kb", chat.classList.contains("active") && vv.height < screen.height * .7);
+  vv.addEventListener("resize", kb);
+  new MutationObserver(kb).observe(chat, { attributes: true, attributeFilter: ["class"] });
+  kb();
+})();
+</script>
 </body>
 </html>
