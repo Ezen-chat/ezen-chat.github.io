@@ -3216,7 +3216,21 @@ Object.entries(links).forEach(([id, page]) => {
           if (essai) await new Promise(ok => setTimeout(ok, 500 * essai));
           try { local = await store("readonly", s => s.get(me.id)); } catch {}
         }
-        if (local && local.pub === pub.data?.public_key) { mine = local; state = "ready"; return; }
+        if (local && local.pub === pub.data?.public_key) {
+          mine = local; state = "ready";
+          const row = secret.data, secretMdp = password;
+          if (row) {
+            let ok = !!row.pw_wrapped;
+            if (ok && secretMdp) {
+              try { await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(row.pw_iv) }, await passKey(secretMdp, raw(row.pw_salt)), raw(row.pw_wrapped)); }
+              catch { ok = false; }
+            }
+            if (!ok) backupDialog();
+          }
+          return;
+        }
+        // une clé publique sans sauvegarde : ne jamais l'écraser
+        if (pub.data && !secret.data) return void (state = "error");
         if (secret.data && pub.data) {
           state = "locked";   // aucune fenêtre à l'ouverture
           const row = secret.data;
@@ -3343,6 +3357,26 @@ Object.entries(links).forEach(([id, page]) => {
       if (friend) { loadChat(); note(); } else loadContacts();
     };
 
+    // copie de la clé protégée par le mot de passe, pour la retrouver après une reconnexion
+    function backupDialog(knownCode = "") {
+      const code = document.createElement("input"), pass = document.createElement("input");
+      code.placeholder = "Ton code XXXX-XXXX-XXXX-XXXX"; code.autocomplete = "off"; code.value = knownCode;
+      pass.type = "password"; pass.placeholder = "Ton mot de passe"; pass.autocomplete = "current-password";
+      show("Protège tes messages", "Fais-le une fois pour retrouver tes messages après une déconnexion.", code, pass,
+        button("Sauvegarder", async () => {
+          const { data, error } = await client.from("e2e_secrets").select("*").eq("user_id", me.id).single();
+          if (error) throw error;
+          let pkcs8;
+          try { pkcs8 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(data.iv) }, await codeKey(code.value, raw(data.salt)), raw(data.wrapped)); }
+          catch { throw new Error("ce code n’est pas le bon"); }
+          const check = await client.auth.signInWithPassword({ email: me.email, password: pass.value });
+          if (check.error) throw new Error("mot de passe incorrect");
+          const saved = await client.from("e2e_secrets").update(await passCopy(pkcs8, pass.value)).eq("user_id", me.id);
+          if (saved.error) throw saved.error;
+          $("e2e").hidden = true;
+        }), later());
+    }
+
     function create() {
       newCode = newCode || makeCode();
       show("Ton code personnel", CODE_TEXT, ...codeNodes(newCode),
@@ -3367,9 +3401,8 @@ Object.entries(links).forEach(([id, page]) => {
           try { pkcs8 = await crypto.subtle.decrypt({ name: "AES-GCM", iv: raw(data.iv) }, await codeKey(input.value, raw(data.salt)), raw(data.wrapped)); }
           catch { throw new Error("ce code n’est pas le bon"); }
           await keep(pkcs8, pub);
-          if (password) await client.from("e2e_secrets").update(await passCopy(pkcs8, password)).eq("user_id", me.id);
-          password = null;
           done();
+          backupDialog(input.value);
         }),
         button("J’ai perdu mon code", async () => {
           if (confirm("Créer une nouvelle clé ? Les anciens messages chiffrés seront perdus pour toi.")) create();
@@ -6053,5 +6086,42 @@ html body #ezKb .eztip[hidden]{display:none}
 })();
 </script>
 <!-- EZEN VERRE (fin) -->
+<style>
+/* pas de cadre autour de la zone d'écriture */
+html body .ezfield:focus, html body .ezfield:focus-visible, html body #chat .composer :is(input,.ezfield):focus-visible { outline: none; }
+/* rien ne doit apparaître derrière une story */
+html:has(#viewer:not([hidden])), html:has(#chat.active) { overflow: hidden; overscroll-behavior: none; }
+body:has(#viewer:not([hidden])) main { visibility: hidden; }
+body #viewer:not([hidden]) { visibility: visible; }
+#chatList { overscroll-behavior: contain; }
+</style>
+<script>
+(() => {
+  const chat = document.getElementById("chat"), viewer = document.getElementById("viewer"), vv = window.visualViewport;
+  const opened = () => !viewer.hidden ? viewer : chat.classList.contains("active") ? chat : null;
+  // la discussion suit la zone visible (clavier iPhone compris)
+  function fit() {
+    const box = opened();
+    for (const el of [chat, viewer]) {
+      if (el === box && vv) Object.assign(el.style, { top: vv.offsetTop + "px", height: vv.height + "px", bottom: "auto" });
+      else el.style.top = el.style.height = el.style.bottom = "";
+    }
+  }
+  vv?.addEventListener("resize", fit);
+  vv?.addEventListener("scroll", fit);
+  new MutationObserver(fit).observe(chat, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(fit).observe(viewer, { attributes: true, attributeFilter: ["hidden"] });
+  // seules les listes défilent, jamais la page derrière
+  document.addEventListener("touchmove", (e) => {
+    if (!opened() || e.target.closest("input[type=range], canvas")) return;
+    for (let el = e.target; el && el !== document.body; el = el.parentElement) {
+      const c = getComputedStyle(el);
+      if ((/auto|scroll/.test(c.overflowY) && el.scrollHeight > el.clientHeight) ||
+          (/auto|scroll/.test(c.overflowX) && el.scrollWidth > el.clientWidth)) return;
+    }
+    e.preventDefault();
+  }, { passive: false });
+})();
+</script>
 </body>
 </html>
