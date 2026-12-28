@@ -1310,7 +1310,7 @@ html body #storyChoice button{margin:12px 0 0}
     </div>
     <h3 id="heroName"></h3>
     <p id="heroBio"></p>
-    <div id="heroStats"><div><b id="statFriends">0</b><small>amis</small></div><div><b id="statFlame">0</b><small>meilleure flamme</small></div><div><b id="statPosts">0</b><small>pensées</small></div></div>
+    <div id="heroStats"><b id="statFriends" hidden>0</b><div data-f="followers" role="button" tabindex="0"><b id="statFollowers">0</b><small>abonnés</small></div><div data-f="following" role="button" tabindex="0"><b id="statFollowing">0</b><small>suivis</small></div><div><b id="statFlame">0</b><small>meilleure flamme</small></div><div><b id="statPosts">0</b><small>pensées</small></div></div>
     <div id="profileMessage" class="message"></div>
     <form id="profileForm" class="panel">
       <label for="profileUsername">Pseudo</label>
@@ -1376,7 +1376,7 @@ html body #storyChoice button{margin:12px 0 0}
         </div>
         <div id="audience" role="radiogroup" aria-label="Qui peut voir">
           <button type="button" role="radio" data-audience="public" aria-checked="true">Public<small>Tout EZEN</small></button>
-          <button type="button" role="radio" data-audience="friends" aria-checked="false">Privé<small>Mes amis</small></button>
+          <button type="button" role="radio" data-audience="friends" aria-checked="false">Privé<small>Mes suivis</small></button>
         </div>
         <input id="postFile" type="file" accept="image/*,video/*" hidden>
         <div id="postPreview" hidden><img id="postPreviewImage" alt="Photo à publier">
@@ -1437,9 +1437,10 @@ html body #storyChoice button{margin:12px 0 0}
   <section id="notifications" class="page">
     <button type="button" class="link back" data-go="members">‹ Retour</button>
     <h2>Notifications</h2>
-    <p class="subtitle">Tes invitations.</p>
+    <p class="subtitle">Invitations et activité.</p>
     <div id="notifMessage" class="message"></div>
     <div id="inviteList"></div>
+    <div id="socialList"></div>
   </section>
 
   <!-- NOUVEAU GROUPE -->
@@ -1529,7 +1530,7 @@ html body #storyChoice button{margin:12px 0 0}
   <div id="storyChoice" class="overlay" hidden><div class="card">
     <h3>Qui peut voir ta story ?</h3>
     <input id="storyCaption" type="text" maxlength="150" placeholder="Ajouter une légende (facultatif)" autocomplete="off">
-    <button type="button" data-visibility="friends">Mes amis</button>
+    <button type="button" data-visibility="friends">Privé : mes suivis</button>
     <button type="button" data-visibility="public">Public : tous les inscrits</button>
     <button type="button" class="secondary" data-visibility="">Annuler</button>
   </div></div>
@@ -3654,18 +3655,93 @@ Object.entries(links).forEach(([id, page]) => {
     setAvatar(avatar, person);
     const sheet = make("div", "sheet", avatar, certify(make("h3", "", person.username), person.id),
       make("p", "", person.bio || "Pas encore de bio."));
-    if (canAdd) sheet.append(action("+ Ajouter en ami", "", async () => {
-      check(await client.rpc("add_friend", { target: person.id }));
-      closeProfile();
-      showMessage("feedMessage", "Demande d'ami envoyée à " + person.username + ".");
-      await loadFeed();
-    }));
+    if (me && person.id !== me.id) sheet.append(followButton(person.id));
     sheet.append(action("Fermer", "secondary", async () => closeProfile()));
     const back = make("div", "", sheet);
     back.id = "profileSheet";
     back.onclick = (event) => { if (event.target === back) closeProfile(); };
     $("feed").append(back);
   }
+
+  // ABONNÉS, SUIVIS, NOTIFICATIONS
+  async function myFollows() {
+    const { data, error } = await client.from("follows").select("*");
+    check({ error });
+    const followers = (data || []).filter(f => f.followed_id === me.id).map(f => f.follower_id);
+    const following = (data || []).filter(f => f.follower_id === me.id).map(f => f.followed_id);
+    $("statFollowers").textContent = followers.length;
+    $("statFollowing").textContent = following.length;
+    return { followers, following };
+  }
+
+  function followButton(id, after) {
+    let on = false, followsMe = false;
+    const button = action("…", "follow", async () => {
+      const { error } = on
+        ? await client.from("follows").delete().eq("follower_id", me.id).eq("followed_id", id)
+        : await client.from("follows").insert({ follower_id: me.id, followed_id: id });
+      if (error && error.code !== "23505") return void alert("Erreur : " + error.message);
+      await paint();
+      if (after) await after();
+    });
+    const paint = async () => {
+      const f = await myFollows();
+      on = f.following.includes(id);
+      followsMe = f.followers.includes(id);
+      button.textContent = on ? "Suivi" : followsMe ? "Suivre en retour" : "Suivre";
+    };
+    paint().catch(() => button.textContent = "Indisponible");
+    return button;
+  }
+
+  async function showFollows(kind) {
+    const ids = (await myFollows())[kind];
+    const people = ids.length ? (await authors(ids)).data || [] : [];
+    document.getElementById("followPage")?.remove();
+    const page = make("dialog", "");
+    page.id = "followPage";
+    page.append(make("div", "fhead", action("‹", "", async () => page.remove()), make("strong", "", kind === "followers" ? "Abonnés" : "Suivis")));
+    if (!people.length) page.append(make("p", "", kind === "followers" ? "Personne ne te suit encore." : "Tu ne suis encore personne."));
+    for (const person of people) {
+      const face = make("span", "avatar");
+      setAvatar(face, person);
+      page.append(make("div", "frow", face, make("strong", "", person.username), followButton(person.id)));
+    }
+    document.body.append(page);
+    page.showModal();
+  }
+  document.querySelectorAll("#heroStats [data-f]").forEach(el => el.onclick = () => me && showFollows(el.dataset.f).catch(e => alert("Erreur : " + e.message)));
+
+  const NOTES = { follow: "a commencé à te suivre", like: "a aimé ta publication", comment: "a commenté ta publication", reply: "a répondu à ton commentaire" };
+  async function loadSocial() {
+    if (!me) return;
+    const { data, error } = await client.from("notifications").select("*").order("id", { ascending: false }).limit(40);
+    if (error) return;
+    const open = $("notifications").classList.contains("active");
+    $("notifButton").classList.toggle("news", !open && data.some(n => !n.read));
+    if (!open) return;
+    const people = data.length ? (await authors([...new Set(data.map(n => n.actor_id))])).data || [] : [];
+    const byId = new Map(people.map(p => [p.id, p]));
+    $("socialList").replaceChildren(...data.map(n => {
+      const who = byId.get(n.actor_id) || { username: "Membre" };
+      const face = make("span", "avatar");
+      setAvatar(face, who);
+      const text = action(who.username + " " + (NOTES[n.kind] || ""), "ntext", async () => {
+        if (n.kind === "follow") return showFollows("followers");
+        openedPosts.clear();
+        openedPosts.add(n.post_id);
+        document.querySelector('[data-tab="feed"]').click();
+      });
+      return make("div", n.read ? "frow" : "frow unread", face, text, n.kind === "follow" ? followButton(n.actor_id) : "");
+    }));
+    if (data.some(n => !n.read)) await client.from("notifications").update({ read: true }).eq("read", false);
+  }
+  const watchPage = (id, run) => new MutationObserver(() => $(id).classList.contains("active") && me && run().catch(() => {}))
+    .observe($(id), { attributes: true, attributeFilter: ["class"] });
+  watchPage("notifications", loadSocial);
+  watchPage("profile", myFollows);
+  setTimeout(() => { loadSocial(); if (me) myFollows().catch(() => {}); }, 2500);
+  setInterval(() => { if (!document.hidden && !$("notifications").classList.contains("active")) loadSocial(); }, 45000);
 
   const ICONS = {
     heart: "M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200z",
@@ -3754,7 +3830,7 @@ Object.entries(links).forEach(([id, page]) => {
       const mine = post.user_id === me.id;
       const open = () => showProfile(author, !mine && !known.has(post.user_id));
       const name = certify(action(author.username, "", async () => open()), post.user_id);
-      const when = make("small", "", ago(post.created_at) + (post.visibility === "friends" ? " · Privé, amis" : " · Public"));
+      const when = make("small", "", ago(post.created_at) + (post.visibility === "friends" ? " · Privé" : " · Public"));
       const menu = make("div", "menu");
       menu.hidden = true;
       const head = make("div", "phead", feedFace(author, open), make("div", "who", name, when),
@@ -3766,9 +3842,10 @@ Object.entries(links).forEach(([id, page]) => {
         if (post.image_path) await client.storage.from("posts").remove([post.image_path]);
         await loadFeed();
       }));
-      if (!mine && !known.has(post.user_id)) menu.prepend(action("+ Ajouter", "", async () => {
-        check(await client.rpc("add_friend", { target: post.user_id }));
-        showMessage("feedMessage", "Demande d'ami envoyée à " + author.username + ".");
+      if (!mine && !known.has(post.user_id)) menu.prepend(action("Suivre", "", async () => {
+        const { error } = await client.from("follows").insert({ follower_id: me.id, followed_id: post.user_id });
+        if (error && error.code !== "23505") throw error;
+        showMessage("feedMessage", "Tu suis " + author.username + ".");
         await loadFeed();
       }));
 
@@ -6193,6 +6270,19 @@ html body #feed .post dialog.thread[open]{position:fixed;inset:0;margin:auto;wid
 html body #feed .thread .comhead{display:flex;align-items:center;gap:12px;font-size:20px;flex:none}
 html body #feed .thread .comhead button{width:40px;height:40px;margin:0;padding:0;font-size:30px;background:var(--ardoise);color:var(--papier);border-radius:12px 24px 12px 12px}
 html body #feed .thread .comlist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 0}
+</style>
+<style>
+/* EZEN : abonnés, suivis, notifications */
+html body #heroStats [data-f]{cursor:pointer}
+html body #notifButton.news{box-shadow:0 0 0 2px #ee744e}
+html body .frow{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;background:var(--ardoise);border-radius:14px 30px 14px 14px}
+html body .frow.unread{border-left:3px solid var(--violet)}
+html body .frow strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html body .frow .ntext{flex:1;min-width:0;width:auto;margin:0;padding:0;background:none;border:0;box-shadow:none;color:inherit;text-align:left;font-size:14px}
+html body button.follow{width:auto;flex:none;margin:0;padding:8px 14px;font-size:13px}
+html body #followPage{position:fixed;inset:0;margin:auto;width:100%;max-width:480px;height:100dvh;max-height:100dvh;box-sizing:border-box;border:0;padding:calc(env(safe-area-inset-top) + 10px) 14px;background:var(--encre);color:var(--papier);overflow-y:auto}
+html body #followPage .fhead{display:flex;align-items:center;gap:12px;font-size:20px}
+html body #followPage .fhead button{width:40px;height:40px;margin:0;padding:0;font-size:30px}
 </style>
 </body>
 </html>
