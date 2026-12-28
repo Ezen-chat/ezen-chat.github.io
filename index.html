@@ -2514,6 +2514,24 @@ Object.entries(links).forEach(([id, page]) => {
     [-6, "Lavande", "#3d2e78", "#0e0b1c", "#b7a2ff", "#8a6ee6", "#654bbd", "#221d3d", "#a48bff"],
     [-7, "Minuit",  "#10276b", "#04081a", "#5b86ff", "#3459d6", "#233f9e", "#111a36", "#4c76f5"],
     [-8, "Ardoise", "#2c3644", "#0a0c10", "#9fb2c8", "#56687f", "#3d4b5e", "#1b212b", "#7d93ad"]);
+  // 7 thèmes à motifs, libres eux aussi (-9 à -15)
+  THEMES.splice(9, 0,
+    [-9, "Bissap", "#4a0b2c", "#14040d", "#e0407a", "#a81f55", "#a81f55", "#331022", "#e0407a"],
+    [-10, "Harmattan", "#5a4127", "#171009", "#e2a458", "#9a6226", "#9a6226", "#32261a", "#e2a458"],
+    [-11, "Cacao", "#3b2117", "#120a07", "#d08a5c", "#8a4a2b", "#8a4a2b", "#2c1b14", "#d08a5c"],
+    [-12, "Pluie", "#1b3148", "#080d15", "#6fb4e8", "#2f6c9e", "#2f6c9e", "#172534", "#6fb4e8"],
+    [-13, "Plateau", "#131a3f", "#05060f", "#ffc857", "#4b47c4", "#4b47c4", "#1a1d38", "#ffc857"],
+    [-14, "Pagne", "#2a1a55", "#0d0820", "#e9b949", "#6b3fd1", "#6b3fd1", "#241744", "#e9b949"],
+    [-15, "Cocotier", "#0d443c", "#04110f", "#54d3a5", "#17785c", "#17785c", "#0f2b25", "#54d3a5"]);
+  const MOTIFS = {
+    "-9": "<g fill='none'><path d='M40 30c14-16 30 2 14 14 20 4 8 28-6 16 2 20-24 18-20 0-16 10-26-14-8-18-14-14 8-28 20-12zM125 110c10-12 22 1 10 10 14 3 6 20-4 12 1 14-17 13-14 0-12 7-19-10-6-13-10-10 6-20 14-9z'/></g>",
+    "-10": "<path fill='none' d='M-10 30q45-14 90 0t100 0M-10 75q45 14 90 0t100 0M-10 120q45-14 90 0t100 0M-10 158q45 10 90 0t100 0'/>",
+    "-11": "<g fill='none'><ellipse cx='45' cy='45' rx='15' ry='27' transform='rotate(35 45 45)'/><path d='M34 63Q52 46 56 27'/><ellipse cx='125' cy='120' rx='15' ry='27' transform='rotate(-30 125 120)'/><path d='M138 138Q120 118 112 102'/></g>",
+    "-12": "<path fill='none' d='M20 10l-8 24M70 45l-8 24M135 15l-8 24M40 95l-8 24M110 80l-8 24M155 125l-8 24M85 135l-8 24'/>",
+    "-13": "<path fill='none' d='M5 170V95h28v75M45 170V60h22v110M80 170v-55h35v55M125 170V75h30v95M52 75h8M52 90h8M135 90h10M135 105h10M90 130h15'/>",
+    "-14": "<path fill='none' d='M0 42l21-21 21 21 22-21 21 21 21-21 22 21 21-21 21 21M0 127l21-21 21 21 22-21 21 21 21-21 22 21 21-21 21 21'/><g><circle cx='42' cy='85' r='9' fill='none'/><circle cx='127' cy='85' r='9' fill='none'/></g>",
+    "-15": "<g fill='none'><path d='M55 100q-8-30 4-55M59 45q-30-14-40 12M59 45q-22-30-42-18M59 45q4-30 34-28M59 45q30-12 38 16M135 165q-5-20 3-36M138 129q-20-8-26 8M138 129q3-20 24-18M138 129q18-6 24 10'/></g>"
+  };
   let theme = 0, themeBest = 0;
 
   // Fond à petits dessins, coloré selon le thème
@@ -2556,6 +2574,12 @@ Object.entries(links).forEach(([id, page]) => {
     chat.style.background = doodles(tint) + " top center / 390px repeat, " +
       swirls(tint) + " center / 100% 100% no-repeat, " +
       "radial-gradient(80% 25% at 0 0, " + glow + " 0, transparent 70%), " + base;
+    // les 7 thèmes à motifs ont leur propre fond ; les autres gardent le leur
+    if (MOTIFS[days]) {
+      chat.style.background = svgUrl("<svg xmlns='http://www.w3.org/2000/svg' width='170' height='170' stroke='" + tint +
+        "' stroke-opacity='.2' stroke-width='1.6' stroke-linecap='round'>" + MOTIFS[days] + "</svg>") +
+        " top left / 170px repeat, linear-gradient(" + glow + ", " + base + " 75%)";
+    }
     for (const [name, value] of Object.entries({ mine1, mine2, theirs, accent })) {
       chat.style.setProperty("--" + name, value);
     }
