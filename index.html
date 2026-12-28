@@ -2686,11 +2686,11 @@ Object.entries(links).forEach(([id, page]) => {
   async function showStats(id, count, badges) {
     const { data, error } = await client.rpc("profile_stats", { target: id });
     const stats = data?.[0];
-    count.hidden = !stats;
+    count.hidden = false;
+    count.replaceChildren(followCounts(id));
     if (stats && stats.best < 0) badges.replaceChildren("Badges masqués.");
     else showBadges(badges, stats ? stats.best : 0);
     badges.classList.toggle("masked", !!stats && stats.best < 0);
-    if (stats) count.textContent = stats.friends + (stats.friends > 1 ? " amis" : " ami");
     return error;
   }
 
@@ -3654,7 +3654,7 @@ Object.entries(links).forEach(([id, page]) => {
     const avatar = make("span", "avatar");
     setAvatar(avatar, person);
     const sheet = make("div", "sheet", avatar, certify(make("h3", "", person.username), person.id),
-      make("p", "", person.bio || "Pas encore de bio."));
+      make("p", "", person.bio || "Pas encore de bio."), followCounts(person.id));
     if (me && person.id !== me.id) sheet.append(followButton(person.id));
     sheet.append(action("Fermer", "secondary", async () => closeProfile()));
     const back = make("div", "", sheet);
@@ -3694,18 +3694,38 @@ Object.entries(links).forEach(([id, page]) => {
     return button;
   }
 
-  async function showFollows(kind) {
-    const ids = (await myFollows())[kind];
+  async function followList(id) {
+    const { data, error } = await client.rpc("follow_list", { target: id });
+    check({ error });
+    const pick = (k) => (data || []).filter(r => r.kind === k).map(r => r.person);
+    return { followers: pick("followers"), following: pick("following") };
+  }
+
+  // compteurs touchables sur le profil d'une autre personne
+  function followCounts(id) {
+    const box = make("div", "fcounts");
+    const one = (kind) => action("…", "", () => showFollows(kind, id).catch(e => alert("Erreur : " + e.message)));
+    const a = one("followers"), b = one("following");
+    box.append(a, b);
+    followList(id).then(f => {
+      a.textContent = f.followers.length + (f.followers.length > 1 ? " abonnés" : " abonné");
+      b.textContent = f.following.length + (f.following.length > 1 ? " suivis" : " suivi");
+    }).catch(() => box.textContent = "Abonnés indisponibles");
+    return box;
+  }
+
+  async function showFollows(kind, of) {
+    const ids = (await followList(of || me.id))[kind];
     const people = ids.length ? (await authors(ids)).data || [] : [];
     document.getElementById("followPage")?.remove();
     const page = make("dialog", "");
     page.id = "followPage";
     page.append(make("div", "fhead", action("‹", "", async () => page.remove()), make("strong", "", kind === "followers" ? "Abonnés" : "Suivis")));
-    if (!people.length) page.append(make("p", "", kind === "followers" ? "Personne ne te suit encore." : "Tu ne suis encore personne."));
+    if (!people.length) page.append(make("p", "", "Personne pour l’instant."));
     for (const person of people) {
       const face = make("span", "avatar");
       setAvatar(face, person);
-      page.append(make("div", "frow", face, make("strong", "", person.username), followButton(person.id)));
+      page.append(make("div", "frow", face, make("strong", "", person.username), person.id === me.id ? "" : followButton(person.id)));
     }
     document.body.append(page);
     page.showModal();
@@ -6274,6 +6294,10 @@ html body #feed .thread .comlist{flex:1;min-height:0;overflow-y:auto;overscroll-
 <style>
 /* EZEN : abonnés, suivis, notifications */
 html body #heroStats [data-f]{cursor:pointer}
+html body #statFriends[hidden]{display:none}
+html body #friendCount{background:none;border:0;padding:0}
+html body .fcounts{display:flex;justify-content:center;gap:10px;margin:8px 0}
+html body .fcounts button{width:auto;margin:0;padding:8px 16px;font-size:14px;background:var(--ardoise);color:var(--papier);border:0;box-shadow:none;border-radius:12px 24px 12px 12px}
 html body #notifButton.news{box-shadow:0 0 0 2px #ee744e}
 html body .frow{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;background:var(--ardoise);border-radius:14px 30px 14px 14px}
 html body .frow.unread{border-left:3px solid var(--violet)}
