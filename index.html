@@ -3787,9 +3787,15 @@ Object.entries(links).forEach(([id, page]) => {
       }));
       picker.hidden = true;
       const replies = comments.data.filter(c => c.post_id === post.id);
-      const thread = make("div", "");
-      thread.hidden = !openedPosts.has(post.id);
-      thread.className = "thread";
+      // page des commentaires : <dialog> passe au-dessus de tout
+      const thread = make("dialog", "thread");
+      const leave = () => { EZEN_KB.close(); openedPosts.delete(post.id); thread.close(); };
+      const list = make("div", "comlist");
+      thread.append(make("div", "comhead", action("‹", "quiet", async () => leave()), make("strong", "", "Commentaires")), list);
+      thread.oncancel = () => openedPosts.delete(post.id);
+      // profil et signalement s'ouvrent hors de la page : on la ferme d'abord
+      thread.addEventListener("click", (e) => { if (e.target.closest(".avatar") || e.target.closest("button")?.textContent === "Signaler") leave(); }, true);
+      if (openedPosts.has(post.id)) requestAnimationFrame(() => { if (thread.isConnected && !thread.open) thread.showModal(); });
 
       // les réponses se rangent sous le premier commentaire du fil
       const all = new Map(replies.map(r => [r.id, r]));
@@ -3802,7 +3808,7 @@ Object.entries(links).forEach(([id, page]) => {
       ordered.forEach(reply => {
         const who = byId.get(reply.user_id) || { username: "Membre" };
         const isMine = reply.user_id === me.id;
-        thread.append(make("div", rootOf(reply) === reply ? "comment" : "comment child", feedFace(who, () => showProfile(who, !isMine && !known.has(reply.user_id))),
+        list.append(make("div", rootOf(reply) === reply ? "comment" : "comment child", feedFace(who, () => showProfile(who, !isMine && !known.has(reply.user_id))),
           make("div", "who", certify(make("strong", "", who.username), reply.user_id), EZEN_KB.text(make("p", ""), reply.content), action("Répondre", "quiet answer", async () => {
             answering = { id: rootOf(reply).id, to: rootOf(reply) === reply ? "" : "@" + who.username + " " };
             banner.replaceChildren("Réponse à " + who.username, action("✕", "quiet", async () => { answering = null; banner.hidden = true; }));
@@ -3826,7 +3832,7 @@ Object.entries(links).forEach(([id, page]) => {
       emojis.setAttribute("aria-label", "Emojis EZEN");
       const form = make("form", "", emojis, input, send);
       EZEN_KB.field(input, "Écrire un commentaire...");
-      emojis.onclick = () => { EZEN_KB.toggle(input); form.scrollIntoView({ block: "center" }); };
+      emojis.onclick = () => EZEN_KB.toggle(input, form);
       form.onsubmit = async (event) => {
         event.preventDefault();
         if (!input.value.trim()) return;
@@ -3836,15 +3842,16 @@ Object.entries(links).forEach(([id, page]) => {
         const { error } = await client.from("post_comments").insert({ post_id: post.id, content: ((answering?.to || "") + input.value.trim()).slice(0, 300),
           ...(answering && { parent_id: answering.id }) });
         send.disabled = false;
-        if (error) return showMessage("feedMessage", "Erreur : " + error.message);
+        if (error) { banner.textContent = "Erreur : " + error.message; banner.hidden = false; return; }
         await loadFeed();
       };
+      if (!replies.length) list.append(make("p", "", "Aucun commentaire. Écris le premier."));
       thread.append(banner, form);
 
       const toggleThread = async () => {
-        thread.hidden = !thread.hidden;
-        if (thread.hidden) openedPosts.delete(post.id);
-        else openedPosts.add(post.id);
+        openedPosts.clear();
+        openedPosts.add(post.id);
+        thread.showModal();
       };
       const stats = make("div", "stats",
         make("span", "", ...(reacted.length ? [...top.map(ezIcon), " " + reacted.length] : [])),
@@ -6180,5 +6187,12 @@ html body #chat.kb #chatForm #sendButton{width:46px;height:46px}
   }, true);
 })();
 </script>
+<style>
+/* EZEN : page des commentaires */
+html body #feed .post dialog.thread[open]{position:fixed;inset:0;margin:auto;width:100%;max-width:480px;height:100dvh;max-height:100dvh;border:0;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 8px);background:var(--encre);color:var(--papier);text-align:left}
+html body #feed .thread .comhead{display:flex;align-items:center;gap:12px;font-size:20px;flex:none}
+html body #feed .thread .comhead button{width:40px;height:40px;margin:0;padding:0;font-size:30px;background:var(--ardoise);color:var(--papier);border-radius:12px 24px 12px 12px}
+html body #feed .thread .comlist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 0}
+</style>
 </body>
 </html>
