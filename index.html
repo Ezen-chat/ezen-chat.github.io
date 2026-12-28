@@ -3896,6 +3896,7 @@ Object.entries(links).forEach(([id, page]) => {
 
       // les réponses se rangent sous le premier commentaire du fil
       const all = new Map(replies.map(r => [r.id, r]));
+      replies.splice(0, replies.length, ...all.values());
       const rootOf = (r) => { const seen = new Set(); while (all.has(r.parent_id) && !seen.has(r.id)) { seen.add(r.id); r = all.get(r.parent_id); } return r; };
       let answering = null;
       const banner = make("div", "answering");
@@ -3932,14 +3933,15 @@ Object.entries(links).forEach(([id, page]) => {
       emojis.onclick = () => EZEN_KB.toggle(input, form);
       form.onsubmit = async (event) => {
         event.preventDefault();
-        if (!input.value.trim()) return;
+        if (form.dataset.busy || !input.value.trim()) return;
         if (input.value.trim().length > 300) return showMessage("feedMessage", "Commentaire trop long.");
+        form.dataset.busy = "1";   // un seul envoi à la fois (Entrée + bouton)
         EZEN_KB.close();
         send.disabled = true;
         const { error } = await client.from("post_comments").insert({ post_id: post.id, content: ((answering?.to || "") + input.value.trim()).slice(0, 300),
           ...(answering && { parent_id: answering.id }) });
-        send.disabled = false;
-        if (error) { banner.textContent = "Erreur : " + error.message; banner.hidden = false; return; }
+        if (error) { delete form.dataset.busy; send.disabled = false; banner.textContent = "Erreur : " + error.message; banner.hidden = false; return; }
+        input.value = "";
         await loadFeed();
       };
       if (!replies.length) list.append(make("p", "", "Aucun commentaire. Écris le premier."));
