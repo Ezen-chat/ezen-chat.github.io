@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Éditeur de story EZEN</title>
+<meta name="claude:search" content="Démo d’un éditeur de story EZEN : choisir une photo ou une vidéo, la retoucher (texte, dessin, filtres, rotation, coupe), ajouter une légende et prévisualiser.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fond:#100e17;--carte:#1c1927;--txt:#f1ece1;--accent:#7446ff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--fond);color:var(--txt);font:16px Figtree,system-ui,sans-serif;overflow:hidden}
+#app{position:fixed;top:0;left:0;right:0;max-width:480px;margin:auto;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,label.btn{font:inherit;color:inherit;background:var(--carte);border:0;border-radius:22px;min-width:40px;height:44px;padding:0 11px;display:inline-grid;place-items:center;cursor:pointer}
+button.on,.go{background:var(--accent);color:#fff}
+.bar{display:flex;gap:4px;padding:8px;font-size:14px;align-items:center}
+.bar .x{margin-right:auto}
+#stage{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:18px 56px 18px 18px;background:#000;touch-action:none}
+#stage>img,#stage>video,#stage>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mot{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-size:28px;text-shadow:0 2px 8px #000a;white-space:pre;cursor:grab;outline:0;padding:4px 8px;touch-action:none}
+.tools{display:flex;gap:8px;overflow-x:auto;padding:8px 10px 0;flex:none}
+.tools button{flex:none;font-size:14px}
+.dot{width:32px;min-width:32px;height:32px;padding:0;border:2px solid #fff}
+#legende{flex:1;min-width:0;height:48px;border:0;border-radius:24px;background:var(--carte);color:var(--txt);font:inherit;padding:0 18px;outline:0}
+.go{width:52px;height:48px;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.coupe{padding:6px 14px 0;font-size:13px;display:grid;grid-template-columns:52px 1fr;gap:4px}
+[hidden]{display:none!important}
+#cadre{position:absolute;border:2px solid #fff;box-shadow:0 0 0 999px #000a;cursor:move;touch-action:none}
+#cadre i{position:absolute;width:30px;height:30px;background:var(--accent);border:3px solid #fff;border-radius:50%;margin:-15px}
+#choix{margin:auto;text-align:center;display:grid;gap:12px;padding:24px}
+#apercu{position:absolute;inset:0;background:var(--fond);display:flex;flex-direction:column;padding:12px}
+#apercu canvas,#apercu video{flex:1;min-height:0;width:100%;object-fit:contain}
+#apercu p{text-align:center;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="choix">
+    <h1>Nouvelle story</h1>
+    <label class="btn go" style="width:auto">Choisir une photo ou une vidéo<input id="file" type="file" accept="image/*,video/*" hidden></label>
+    <button id="exemple">Essayer avec un exemple</button>
+  </div>
+  <div class="bar" id="haut" hidden>
+    <button class="x" id="fermer" aria-label="Fermer">✕</button>
+    <button id="annuler">Annuler</button>
+    <button id="rogner">Rogner</button>
+    <button id="pivot">Pivoter</button>
+    <button id="son" hidden>Son activé</button>
+    <button id="texte">Aa</button>
+    <button id="dessin">Dessin</button>
+  </div>
+  <div id="stage" hidden><img id="img" alt=""><video id="vid" playsinline loop autoplay></video><canvas id="trait"></canvas></div>
+  <div class="tools" id="couleurs" hidden></div>
+  <div class="tools" id="filtres" hidden></div>
+  <div class="coupe" id="coupe" hidden>
+    <span>Début</span><input type="range" id="debut" min="0" max="100" value="0">
+    <span>Fin</span><input type="range" id="fin" min="0" max="100" value="100">
+  </div>
+  <div class="bar" id="bas" hidden><input id="legende" maxlength="150" placeholder="Ajouter une légende" autocomplete="off"><button class="go" id="publier" aria-label="Publier">➤</button></div>
+  <div id="apercu" hidden></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),stage=$("stage"),img=$("img"),vid=$("vid"),cv=$("trait"),g=cv.getContext("2d"),leg=$("legende");
+let video=false,angle=0,filtre="none",couleur="#ffffff",dessine=false,actions=[],points=null,url;
+const media=()=>video?vid:img;
+function ouvrir(src,v){
+  video=v;angle=0;actions=[];filtre="none";dessine=false;leg.value="";
+  stage.querySelectorAll(".mot").forEach(m=>m.remove());
+  img.hidden=v;vid.hidden=!v;media().src=src;
+  $("debut").value=0;$("fin").value=100;vid.muted=false;$("son").textContent="Son activé";
+  $("choix").hidden=true;["haut","stage","filtres","bas"].forEach(i=>$(i).hidden=false);
+  $("son").hidden=$("coupe").hidden=!v;$("rogner").hidden=v;finCadre();$("dessin").classList.remove("on");$("couleurs").hidden=true;
+  style();[...$("filtres").children].forEach((b,i)=>b.classList.toggle("on",!i));
+  requestAnimationFrame(taille);
+}
+function style(){const q=angle%180?Math.min(stage.clientWidth/stage.clientHeight,stage.clientHeight/stage.clientWidth):1;
+  for(const m of[img,vid]){m.style.filter=filtre;m.style.transform=`rotate(${angle}deg) scale(${q})`}}
+function taille(){if(stage.hidden)return;cv.width=stage.clientWidth;cv.height=stage.clientHeight;redessine();style()}
+function redessine(){g.clearRect(0,0,cv.width,cv.height);g.lineWidth=5;g.lineCap=g.lineJoin="round";
+  for(const a of actions)if(a.p){g.strokeStyle=a.c;g.beginPath();a.p.forEach(([x,y],i)=>g[i?"lineTo":"moveTo"](x*cv.width,y*cv.height));g.stroke()}}
+const pos=e=>{const r=stage.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+cv.onpointerdown=e=>{if(!dessine)return;cv.setPointerCapture(e.pointerId);points=[pos(e)];actions.push({p:points,c:couleur})};
+cv.onpointermove=e=>{if(points){points.push(pos(e));redessine()}};
+cv.onpointerup=cv.onpointercancel=()=>points=null;
+function mot(){
+  const m=document.createElement("div");m.className="mot";m.contentEditable=true;m.style.cssText=`left:50%;top:40%;color:${couleur}`;
+  stage.append(m);actions.push({m});m.focus();
+  let d;
+  m.onpointerdown=e=>{d=[e.clientX,e.clientY,false];m.setPointerCapture(e.pointerId)};
+  m.onpointermove=e=>{if(!d)return;if(Math.hypot(e.clientX-d[0],e.clientY-d[1])>6)d[2]=true;
+    if(d[2]){const[x,y]=pos(e);m.style.left=x*100+"%";m.style.top=y*100+"%"}};
+  m.onpointerup=()=>d=null;
+  m.onblur=()=>{if(!m.textContent.trim()){m.remove();actions=actions.filter(a=>a.m!==m)}};
+}
+$("texte").onclick=()=>{$("couleurs").hidden=false;mot()};
+$("dessin").onclick=()=>{dessine=!dessine;$("dessin").classList.toggle("on",dessine);$("couleurs").hidden=!dessine;
+  stage.querySelectorAll(".mot").forEach(m=>m.style.pointerEvents=dessine?"none":"")};
+$("annuler").onclick=()=>{const a=actions.pop();a?.m?.remove();a?.u?.();redessine()};
+$("pivot").onclick=()=>{finCadre();angle=(angle+90)%360;style()};
+$("son").onclick=()=>{vid.muted=!vid.muted;$("son").textContent=vid.muted?"Son coupé":"Son activé"};
+for(const c of["#ffffff","#000000","#7446ff","#ff4f9a","#ffd45a","#35d07f"]){
+  const b=document.createElement("button");b.className="dot";b.style.background=c;b.setAttribute("aria-label","Couleur "+c);
+  b.onpointerdown=e=>e.preventDefault();
+  b.onclick=()=>{couleur=c;const m=document.activeElement;if(m.classList.contains("mot"))m.style.color=c};$("couleurs").append(b)}
+for(const[n,f]of[["Original","none"],["Éclat","saturate(1.5) contrast(1.1)"],["Doux","brightness(1.1) sepia(.25)"],["Nuit","hue-rotate(-20deg) brightness(.8) saturate(1.3)"],["Noir et blanc","grayscale(1)"]]){
+  const b=document.createElement("button");b.textContent=n;
+  b.onclick=()=>{filtre=f;style();[...$("filtres").children].forEach(x=>x.classList.toggle("on",x===b))};$("filtres").append(b)}
+vid.ontimeupdate=()=>{const d=vid.duration;if(!isFinite(d))return;const a=$("debut").value/100*d,z=$("fin").value/100*d;
+  if(vid.currentTime<a-.3||vid.currentTime>z)vid.currentTime=a};
+$("debut").oninput=()=>{$("debut").value=Math.min($("debut").value,$("fin").value-5);vid.currentTime=$("debut").value/100*vid.duration||0};
+$("fin").oninput=()=>$("fin").value=Math.max($("fin").value,+$("debut").value+5);
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;URL.revokeObjectURL(url);url=URL.createObjectURL(f);ouvrir(url,f.type.startsWith("video"));e.target.value=""};
+$("exemple").onclick=()=>{const c=document.createElement("canvas");c.width=720;c.height=1080;const x=c.getContext("2d"),d=x.createLinearGradient(0,0,0,1080);
+  d.addColorStop(0,"#2a1270");d.addColorStop(.65,"#ff7a59");d.addColorStop(1,"#3a1c4a");x.fillStyle=d;x.fillRect(0,0,720,1080);
+  x.fillStyle="#ffd45a";x.beginPath();x.arc(360,650,130,0,7);x.fill();x.fillStyle="#1c1030";x.fillRect(0,720,720,360);ouvrir(c.toDataURL(),false)};
+$("fermer").onclick=()=>{finCadre();vid.pause();["haut","stage","filtres","bas","coupe","couleurs"].forEach(i=>$(i).hidden=true);$("choix").hidden=false};
+$("publier").onclick=()=>{
+  document.activeElement.blur();
+  const a=$("apercu");a.hidden=false;
+  const copie=stage.cloneNode(true);copie.removeAttribute("id");copie.style.borderRadius="18px";
+  copie.style.cssText+=`;flex:none;width:${stage.clientWidth}px;height:${stage.clientHeight}px;align-self:center;zoom:.8`;
+  const c=copie.querySelector("canvas");c.getContext("2d").drawImage(cv,0,0);
+  copie.querySelectorAll(".mot").forEach(m=>m.contentEditable=false);
+  const v=copie.querySelector("video");if(video){v.muted=true;v.currentTime=vid.currentTime;v.play().catch(()=>{})}
+  const p=document.createElement("p");p.textContent=leg.value.trim();
+  const b=document.createElement("button");b.textContent="Revenir à la retouche";b.style.marginTop="auto";b.onclick=()=>{a.hidden=true;a.replaceChildren()};
+  a.replaceChildren(copie,p,b)};
+// rognage (photos)
+let cadre=null;
+function zone(w,h){const W=stage.clientWidth,H=stage.clientHeight,k=Math.min(W/w,H/h);return{x:(W-w*k)/2,y:(H-h*k)/2,w:w*k,h:h*k,W,H}}
+function toile(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+function finCadre(){cadre?.remove();cadre=null;$("rogner").textContent="Rogner";$("rogner").classList.remove("on")}
+async function cuire(){if(!angle)return;const w=img.naturalWidth,h=img.naturalHeight,c=angle%180?toile(h,w):toile(w,h),x=c.getContext("2d");
+  x.translate(c.width/2,c.height/2);x.rotate(angle*Math.PI/180);x.drawImage(img,-w/2,-h/2);angle=0;img.src=c.toDataURL();await img.decode();style()}
+$("rogner").onclick=async()=>{
+  if(!cadre){await cuire();const z=zone(img.naturalWidth,img.naturalHeight);
+    const r=cadre=document.createElement("div");r.id="cadre";let b={l:z.x,t:z.y,r:z.x+z.w,b:z.y+z.h},d;
+    const poser=()=>Object.assign(r.style,{left:b.l+"px",top:b.t+"px",width:b.r-b.l+"px",height:b.b-b.t+"px"});
+    for(const n of["lt","rt","lb","rb"]){const i=document.createElement("i");i.dataset.n=n;i.style[n[0]=="l"?"left":"right"]=0;i.style[n[1]=="t"?"top":"bottom"]=0;r.append(i)}
+    r.onpointerdown=e=>{d={x:e.clientX,y:e.clientY,n:e.target.dataset.n,b:{...b}};r.setPointerCapture(e.pointerId)};
+    r.onpointermove=e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y,o=d.b,lim=(v,a,c)=>Math.max(a,Math.min(c,v));
+      if(!d.n){const x=lim(dx,z.x-o.l,z.x+z.w-o.r),y=lim(dy,z.y-o.t,z.y+z.h-o.b);b={l:o.l+x,r:o.r+x,t:o.t+y,b:o.b+y}}
+      else{if(d.n[0]=="l")b.l=lim(o.l+dx,z.x,o.r-60);else b.r=lim(o.r+dx,o.l+60,z.x+z.w);
+        if(d.n[1]=="t")b.t=lim(o.t+dy,z.y,o.b-60);else b.b=lim(o.b+dy,o.t+60,z.y+z.h)}poser()};
+    r.onpointerup=()=>d=null;r.valeur=()=>({b,z});poser();stage.append(r);
+    $("rogner").textContent="Valider";$("rogner").classList.add("on");return}
+  const{b,z}=cadre.valeur(),src=img.src,k=img.naturalWidth/z.w,c=toile(Math.round((b.r-b.l)*k),Math.round((b.b-b.t)*k));
+  c.getContext("2d").drawImage(img,(b.l-z.x)*k,(b.t-z.y)*k,c.width,c.height,0,0,c.width,c.height);
+  // textes et dessins suivent l'image
+  const n=zone(c.width,c.height),f=n.w/(b.r-b.l),va=(x,y)=>[(n.x+(x*z.W-b.l)*f)/n.W,(n.y+(y*z.H-b.t)*f)/n.H];
+  const avant=actions.map(a=>a.p?{a,p:a.p}:a.m?{a,l:a.m.style.left,t:a.m.style.top}:null).filter(Boolean);
+  for(const a of actions){if(a.p)a.p=a.p.map(q=>va(...q));if(a.m){const[x,y]=va(parseFloat(a.m.style.left)/100,parseFloat(a.m.style.top)/100);a.m.style.left=x*100+"%";a.m.style.top=y*100+"%"}}
+  actions.push({u:()=>{img.src=src;for(const v of avant){if(v.p)v.a.p=v.p;else{v.a.m.style.left=v.l;v.a.m.style.top=v.t}}}});
+  img.src=c.toDataURL();finCadre();redessine()};
+$("publier").addEventListener("click",finCadre);
+const vv=window.visualViewport;
+const suivre=()=>{if(vv){$("app").style.height=vv.height+"px";$("app").style.top=vv.offsetTop+"px"}};
+vv?.addEventListener("resize",suivre);vv?.addEventListener("scroll",suivre);
+new ResizeObserver(taille).observe(stage);
+// intégration au site : la photo retouchée est aplatie puis rendue à EZEN
+let rendre=null;
+window.ouvrirFichier=(f,fin)=>{rendre=fin;URL.revokeObjectURL(url);url=URL.createObjectURL(f);ouvrir(url,false);$("exemple").hidden=true};
+// [saturation, contraste, luminosité, rouge, vert, bleu] : Safari ignore ctx.filter
+const TEINTES={"Éclat":[1.5,1.1,1,1,1,1],"Doux":[.95,1,1.08,1.06,1.01,.92],"Nuit":[1.2,1,.8,.9,.95,1.15],"Noir et blanc":[0,1,1,1,1,1]};
+async function aplatir(){
+  finCadre();document.activeElement.blur();await cuire();await img.decode();await document.fonts.load("800 28px Figtree");
+  const z=zone(img.naturalWidth,img.naturalHeight),k=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight)),c=toile(Math.round(img.naturalWidth*k),Math.round(img.naturalHeight*k)),x=c.getContext("2d"),e=c.width/z.w;
+  x.drawImage(img,0,0,c.width,c.height);
+  const t=TEINTES[$("filtres").querySelector(".on")?.textContent];
+  if(t){const d=x.getImageData(0,0,c.width,c.height),p=d.data,[s,co,l,...m]=t;
+    for(let i=0;i<p.length;i+=4){const gris=.3*p[i]+.59*p[i+1]+.11*p[i+2];
+      for(let j=0;j<3;j++)p[i+j]=((gris+(p[i+j]-gris)*s-128)*co+128)*l*m[j]}
+    x.putImageData(d,0,0)}
+  const px=v=>(v*z.W-z.x)*e,py=v=>(v*z.H-z.y)*e;
+  x.lineCap=x.lineJoin="round";x.lineWidth=5*e;
+  for(const a of actions)if(a.p){x.strokeStyle=a.c;x.beginPath();a.p.forEach(([u,v],i)=>x[i?"lineTo":"moveTo"](px(u),py(v)));x.stroke()}
+  x.font=`800 ${28*e}px Figtree,system-ui`;x.textAlign="center";x.textBaseline="middle";x.shadowColor="#000a";x.shadowBlur=8*e;
+  stage.querySelectorAll(".mot").forEach(m=>{const lignes=m.innerText.trim().split("\n");x.fillStyle=m.style.color;
+    lignes.forEach((t,i)=>x.fillText(t,px(parseFloat(m.style.left)/100),py(parseFloat(m.style.top)/100)+(i-(lignes.length-1)/2)*34*e))});
+  return new Promise(r=>c.toBlob(r,"image/jpeg",.9));
+}
+if(parent!==window){
+  $("publier").onclick=async()=>rendre(await aplatir(),leg.value.trim());
+  $("fermer").onclick=()=>rendre(null);
+}
+</script>
+</body>
+</html>

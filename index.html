@@ -6152,5 +6152,33 @@ html body #chat.kb #chatForm #sendButton{width:46px;height:46px}
   kb();
 })();
 </script>
+<script>
+// EZEN : retouche d'une photo avant de la mettre en story (les vidéos gardent le parcours habituel)
+(() => {
+  const input = document.getElementById("storyFile"), legende = document.getElementById("storyCaption");
+  const cadre = document.createElement("iframe");
+  cadre.src = "editeur-story.html"; cadre.title = "Retouche de la story"; cadre.hidden = true;
+  cadre.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:70;background:#100e17";
+  document.body.append(cadre);
+  document.addEventListener("change", (e) => {
+    const file = input.files[0];
+    if (e.target !== input || !file) return;
+    legende.hidden = false;
+    // éditeur absent ou pas encore chargé : on garde l'ancien parcours
+    if (!file.type.startsWith("image/") || !cadre.contentWindow?.ouvrirFichier) return;
+    e.stopPropagation();
+    cadre.hidden = false;
+    cadre.contentWindow.ouvrirFichier(file, (blob, texte) => {
+      cadre.hidden = true;
+      if (!blob) return void (input.value = "");
+      const d = new DataTransfer();
+      d.items.add(new File([blob], "story.jpg", { type: "image/jpeg" }));
+      input.files = d.files;
+      legende.value = texte; legende.hidden = true;
+      document.getElementById("storyChoice").hidden = false;
+    });
+  }, true);
+})();
+</script>
 </body>
 </html>
