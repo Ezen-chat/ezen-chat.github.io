@@ -3870,6 +3870,9 @@ Object.entries(links).forEach(([id, page]) => {
       client.from("post_comments").select("*").in("post_id", ids).order("id"),
       client.from("friendships").select("*")
     ]);
+    // si la table n'existe pas encore, les commentaires restent sans tampons
+    const commentIds = (comments.data || []).map(c => c.id);
+    const marks = await client.from("comment_reactions").select("*").in("comment_id", commentIds);
     if (turn !== feedTurn || !me) return;
     if (likes.error || comments.error || links.error) {
       return showMessage("feedMessage", "Erreur : " + (likes.error || comments.error || links.error).message);
@@ -3944,7 +3947,35 @@ Object.entries(links).forEach(([id, page]) => {
       banner.hidden = true;
       const ordered = replies.filter(r => rootOf(r) === r)
         .flatMap(root => [root, ...replies.filter(r => r !== root && rootOf(r) === root)]);
+      function stampParts(reply) {
+        if (marks.error) return { button: "", row: "", picker: "" };
+        const row = make("div", "stamps"), picker = make("div", "stamps choose");
+        picker.hidden = true;
+        const draw = () => {
+          const all = marks.data.filter(m => m.comment_id === reply.id && !hidden.has(m.user_id));
+          row.replaceChildren(...[...new Set(all.map(m => m.emoji))].map(e => stamp(e, all.filter(m => m.emoji === e).length)));
+        };
+        picker.append(...Object.keys(STAMPS).map(emoji => {
+          const choice = action("", "pickstamp", async () => {
+            const old = marks.data.find(m => m.comment_id === reply.id && m.user_id === me.id);
+            const mark = { comment_id: reply.id, user_id: me.id, emoji };
+            check(old?.emoji === emoji
+              ? await client.from("comment_reactions").delete().eq("comment_id", reply.id).eq("user_id", me.id)
+              : await client.from("comment_reactions").upsert(mark));
+            marks.data = marks.data.filter(m => m !== old);
+            if (old?.emoji !== emoji) marks.data.push(mark);
+            picker.hidden = true;
+            draw();
+          });
+          choice.append(stamp(emoji));
+          return choice;
+        }));
+        draw();
+        return { button: action("Réagir", "quiet answer", async () => { picker.hidden = !picker.hidden; }), row, picker };
+      }
+
       ordered.forEach(reply => {
+        const marked = stampParts(reply);
         const who = byId.get(reply.user_id) || { username: "Membre" };
         const isMine = reply.user_id === me.id;
         list.append(make("div", rootOf(reply) === reply ? "comment" : "comment child", feedFace(who, () => showProfile(who, !isMine && !known.has(reply.user_id))),
@@ -3953,7 +3984,7 @@ Object.entries(links).forEach(([id, page]) => {
             banner.replaceChildren("Réponse à " + who.username, action("✕", "quiet", async () => { answering = null; banner.hidden = true; }));
             banner.hidden = false;
             input.focus();
-          })),
+          }), marked.button, marked.row, marked.picker),
           action(isMine ? "Supprimer" : "Signaler", "quiet", async () => {
             if (!isMine) return report("comment", reply.id);
             if (!confirm(replies.some(r => r.parent_id === reply.id) ? "Supprimer ce commentaire et ses réponses ?" : "Supprimer ce commentaire ?")) return;
@@ -5110,6 +5141,16 @@ Object.entries(links).forEach(([id, page]) => {
 
   // RÉPONSES ET RÉACTIONS
   const loaded = new Map();      // messages affichés
+  // le tampon : la base garde les mêmes valeurs, seul l'affichage change
+  const STAMPS = { "👍": "Grave", "❤️": "Love", "😂": "MDR", "😮": "Quoi ?!", "😢": "Aïe", "🔥": "Le feu" };
+  function stamp(emoji, count) {
+    const el = document.createElement("span");
+    el.className = "stamp";
+    el.dataset.emoji = emoji;
+    el.textContent = (STAMPS[emoji] || emoji) + (count > 1 ? " ×" + count : "");
+    return el;
+  }
+
   const reactions = new Map();   // message -> (personne -> emoji)
   let replying = null, selected = null;
 
@@ -5126,13 +5167,19 @@ Object.entries(links).forEach(([id, page]) => {
   function renderReactions(id) {
     const bubble = $("chatList").querySelector(`[data-id="${id}"]`);
     if (!bubble) return;
-    bubble.querySelector(".reacts")?.remove();
+    const before = bubble.querySelector(".reacts");
+    const shown = new Set([...(before?.children || [])].map(x => x.dataset.emoji));
+    before?.remove();
     const all = [...(reactions.get(id)?.values() || [])];
     bubble.classList.toggle("reacted", all.length > 0);
     if (!all.length) return;
     const tag = document.createElement("span");
     tag.className = "reacts";
-    tag.append(...[...new Set(all)].map(ezIcon), all.length > 1 ? " " + all.length : "");
+    tag.append(...[...new Set(all)].map(e => {
+      const el = stamp(e, all.filter(x => x === e).length);
+      if (!shown.has(e)) el.classList.add("hit");
+      return el;
+    }));
     bubble.append(tag);
   }
 
@@ -5168,7 +5215,7 @@ Object.entries(links).forEach(([id, page]) => {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.emoji = emoji;
-    button.append(ezIcon(emoji));
+    button.append(stamp(emoji));
     button.onclick = () => react(emoji);
     $("sheetEmojis").append(button);
   });
@@ -6531,5 +6578,21 @@ html body #memberList .info > .ic-pin{display:inline-block;width:14px;height:14p
   new MutationObserver(fit).observe(list, { subtree: true, attributes: true, attributeFilter: ["open"] });
 })();
 </script>
+<style>
+/* EZEN : le tampon */
+html body .stamp{display:inline-block;border:3px double var(--c);color:var(--c);background:#100e17;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:800;line-height:1.4;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;transform:rotate(-7deg)}
+.stamp[data-emoji="👍"]{--c:#5ed3a5}.stamp[data-emoji="❤️"]{--c:#ff6b9a}.stamp[data-emoji="😂"]{--c:#ffd45a}
+.stamp[data-emoji="😮"]{--c:#7fc8ff}.stamp[data-emoji="😢"]{--c:#b9a4ff}.stamp[data-emoji="🔥"]{--c:#ff6b3d}
+html body #chat .bubble .reacts{display:flex;gap:4px;background:none;border:0;box-shadow:none;padding:0;bottom:-16px}
+html body .stamp.hit{animation:stampHit .25s ease-in}
+@keyframes stampHit{from{opacity:0;transform:rotate(-7deg) scale(2.2)}}
+html body #sheetEmojis{flex-wrap:wrap;justify-content:center;gap:10px}
+html body #sheetEmojis button{width:auto;height:auto;padding:7px;border-radius:10px;background:none;border:0;box-shadow:none}
+html body #sheetEmojis button.on{background:#ffffff22}
+html body #feed .thread .stamps{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
+html body #feed .thread .stamps[hidden],html body #feed .thread .stamps:empty{display:none}
+html body #feed .thread .pickstamp{width:auto;margin:0;padding:4px;background:none;border:0;box-shadow:none}
+html body #feed .comment button.answer{display:inline-block;margin-right:14px}
+</style>
 </body>
 </html>
