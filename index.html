@@ -3916,7 +3916,7 @@ Object.entries(links).forEach(([id, page]) => {
       thread.oncancel = () => openedPosts.delete(post.id);
       // profil et signalement s'ouvrent hors de la page : on la ferme d'abord
       thread.addEventListener("click", (e) => { if (e.target.closest(".avatar") || e.target.closest("button")?.textContent === "Signaler") leave(); }, true);
-      if (openedPosts.has(post.id)) requestAnimationFrame(() => { if (thread.isConnected && !thread.open) thread.showModal(); });
+      if (openedPosts.has(post.id)) queueMicrotask(() => { if (thread.isConnected && !thread.open) thread.showModal(); });
 
       // les réponses se rangent sous le premier commentaire du fil
       const all = new Map(replies.map(r => [r.id, r]));
@@ -4274,11 +4274,11 @@ Object.entries(links).forEach(([id, page]) => {
     syncNav();
   });
   $("searchToggle").onclick = () => {
-    if ($("members").dataset.tab !== "chats") showView("chats");
+    if (!["chats", "feed"].includes($("members").dataset.tab)) showView("chats");
     const open = $("members").classList.toggle("searching");
     if (open) return $("search").focus();
     $("search").value = "";
-    filterList();
+    $("search").dispatchEvent(new Event("input"));
   };
 
   async function loadHero() {
@@ -6398,6 +6398,51 @@ html body #soundChoices button.on{background:var(--violet);color:#fff}
     };
     panneau.lastElementChild.append(b);
   }
+})();
+</script>
+<style>
+/* EZEN : recherche des posts, commentaires sur fond plein */
+html body #members.searching[data-tab="feed"] #search{display:block}
+html body #feed .post dialog.thread[open]{box-shadow:0 0 0 100vmax var(--encre)}
+html body #feed .post dialog.thread::backdrop{background:var(--encre)}
+</style>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const members = $("members"), search = $("search"), list = $("postList"), vv = window.visualViewport;
+  const plain = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  // sur Découvrir, la barre cherche dans les posts (texte et pseudo)
+  function filterPosts() {
+    const q = members.dataset.tab === "feed" ? plain(search.value.trim()) : "";
+    for (const post of list.querySelectorAll(":scope > article")) {
+      const text = [...post.querySelectorAll(".who > button, :scope > p")].map(e => e.textContent).join(" ");
+      post.style.display = plain(text).includes(q) ? "" : "none";
+    }
+  }
+  search.addEventListener("input", filterPosts);
+  new MutationObserver(filterPosts).observe(list, { childList: true });
+
+  // en changeant d'onglet, on repart d'une recherche vide
+  let tab = members.dataset.tab;
+  new MutationObserver(() => {
+    if (members.dataset.tab === tab) return;
+    tab = members.dataset.tab;
+    members.classList.remove("searching");
+    search.value = "";
+    search.placeholder = tab === "feed" ? "Rechercher un post..." : "Rechercher une discussion...";
+    search.dispatchEvent(new Event("input"));
+  }).observe(members, { attributes: true, attributeFilter: ["data-tab"] });
+
+  // la page des commentaires suit la zone visible quand le clavier s'ouvre
+  function fit() {
+    const box = document.querySelector("#feed dialog.thread[open]");
+    if (box && vv) Object.assign(box.style, { top: vv.offsetTop + "px", bottom: "auto", height: vv.height + "px",
+      maxHeight: vv.height + "px", marginTop: "0", marginBottom: "0" });
+  }
+  vv?.addEventListener("resize", fit);
+  vv?.addEventListener("scroll", fit);
+  new MutationObserver(fit).observe(list, { subtree: true, attributes: true, attributeFilter: ["open"] });
 })();
 </script>
 </body>
