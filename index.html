@@ -2216,7 +2216,7 @@ Object.entries(links).forEach(([id, page]) => {
 <details><summary>6. Où sont gardées tes données</summary><p>Elles sont gardées sur des serveurs fournis par des prestataires techniques. Certains éléments de l’application sont aussi chargés depuis des services externes.</p><p>Ces prestataires peuvent recevoir des informations techniques comme ton adresse IP, et tes données peuvent être traitées hors de ton pays.</p></details>
 <details><summary>7. Qui voit quoi</summary><ul><li>Publication « Public » : toutes les personnes inscrites sur EZEN.</li><li>Publication « Privé » : toi et tes amis.</li><li>Discussions : les participants. Les vocaux, stickers, messages de groupe et stories restent techniquement accessibles à Orlando Degre.</li><li>Un contenu signalé, même « Privé », peut être consulté et retiré par Orlando Degre pour la modération.</li><li>Présence en ligne et badges : selon tes réglages dans Profil.</li></ul><p>Toute personne qui voit un contenu peut en faire une capture d’écran ou le recopier. EZEN ne peut pas l’empêcher.</p></details>
 <details><summary>8. Le chiffrement de bout en bout</summary><p>Quand les deux personnes l’ont activé, les textes, photos et vidéos de leur discussion à deux, réponses aux stories comprises, sont chiffrés sur le téléphone avant l’envoi. Ils ne sont pas lisibles sur les serveurs.</p><ul><li>La discussion indique si les textes sont chiffrés.</li><li>Ce qui a été envoyé avant reste non chiffré.</li><li>Ne sont pas chiffrés : vocaux, stickers, groupes, stories, publications de Découvrir, réactions, et les informations comme l’expéditeur, le destinataire et l’heure.</li><li>Une copie de ta clé, protégée par ton mot de passe, permet de relire tes messages quand tu te connectes sur un autre appareil. Choisis un mot de passe solide.</li><li>Ton code personnel sert à confirmer la suppression du compte, et à récupérer tes anciens messages si la copie par mot de passe ne suffit pas. EZEN ne peut pas le retrouver.</li><li>La clé reste sur ton appareil, même après la déconnexion. Protège ton téléphone.</li></ul><p>Comme pour toute application web, cette protection repose aussi sur le code de l’application fourni par Orlando Degre. Il n’existe pas encore de vérification des clés entre personnes.</p></details>
-<details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures. Tu choisis pour chacune : tes amis, ou tous les inscrits (« Public »).</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
+<details><summary>9. Combien de temps</summary><ul><li>Les stories ne sont affichées que 24 heures, les posts 48 heures. Un message disparaît 12 minutes après avoir été lu (dans un groupe : après avoir été lu par tous). Tu choisis pour chacune : tes amis, ou tous les inscrits (« Public »).</li><li>Les messages éphémères disparaissent après la durée choisie.</li><li>Le reste est conservé tant que ton compte existe ou jusqu’à ce que tu le supprimes.</li></ul></details>
 <details><summary>10. Tes choix et tes droits</summary><ul><li>modifier ton profil et tes réglages</li><li>supprimer tes messages et publications</li><li>bloquer ou signaler une personne</li><li>désactiver les notifications</li></ul><p>Tu peux supprimer ton compte depuis Profil, « Supprimer mon compte ». Pour obtenir une copie de tes données, les corriger ou t’opposer à leur utilisation, écris à <a href="https://www.tiktok.com/@ezen.2" target="_blank" rel="noopener">@ezen.2 sur TikTok</a>. On pourra te demander de prouver que le compte est à toi.</p></details>
 <details><summary>11. Les règles de la communauté</summary><p>Il est interdit :</p><ul><li>de harceler, menacer, humilier ou tenir des propos haineux</li><li>de publier un contenu sexuel ou violent, ou qui met un mineur en danger</li><li>de publier la photo ou les informations de quelqu’un sans son accord</li><li>de se faire passer pour une autre personne</li><li>d’arnaquer, d’envoyer du spam ou des liens dangereux</li><li>de tenter d’accéder au compte d’autrui ou de perturber le service</li><li>de publier ce que tu n’as pas le droit de partager</li></ul><p>Un contenu ou un compte qui ne respecte pas ces règles peut être supprimé ou bloqué. Les faits graves peuvent être signalés aux autorités.</p></details>
 <details><summary>12. Tes contenus</summary><p>Tes photos, textes et autres créations restent à toi. Tu autorises EZEN à les enregistrer et à les montrer aux personnes concernées, uniquement pour faire fonctionner le service.</p></details>
@@ -2274,6 +2274,97 @@ Object.entries(links).forEach(([id, page]) => {
   const redirectUrl = location.origin + location.pathname;
 
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // MOINS DE TRAFIC : un fichier déjà reçu est gardé sur l'appareil au lieu d'être retéléchargé
+  const rawStorage = client.storage;
+  (() => {
+    const HOUR = 3600000, urls = new Map(), pending = new Map();
+    const LIFE = { posts: 168, stickers: 168, chat: 24 };   // en heures
+    const isFilm = (path) => /\.(mp4|mov|webm)$/i.test(path);
+    const keyOf = (name, path) => location.origin + "/media-cache/" + name + "/" + path;
+    const open = async () => { try { return await caches.open("ezen-media"); } catch { return null; } };
+
+    async function stored(name, path) {
+      const hit = await (await open())?.match(keyOf(name, path));
+      if (!hit || Date.now() - Number(hit.headers.get("x-ezen-time")) > LIFE[name] * HOUR) return null;
+      return hit.blob();
+    }
+    function fetchOnce(name, bucket, path) {
+      const key = keyOf(name, path);
+      if (!pending.has(key)) pending.set(key, (async () => {
+        const kept = await stored(name, path);
+        if (kept) return { data: kept, error: null };
+        const got = await bucket.download(path);
+        if (got.data?.size) (await open())?.put(key, new Response(got.data,
+          { headers: { "content-type": got.data.type, "x-ezen-time": String(Date.now()) } })).catch(() => {});
+        return got;
+      })().finally(() => pending.delete(key)));
+      return pending.get(key);
+    }
+
+    function from(name) {
+      const bucket = rawStorage.from(name);
+      const upload = bucket.upload.bind(bucket);
+      bucket.upload = (path, file, options) => upload(path, file,
+        options?.upsert ? options : { cacheControl: "31536000", ...options });
+      if (!LIFE[name]) return bucket;
+      const raw = { download: bucket.download.bind(bucket), sign: bucket.createSignedUrl.bind(bucket),
+        remove: bucket.remove.bind(bucket) };
+
+      async function link(path, seconds) {
+        const key = keyOf(name, path);
+        const known = urls.get(key);
+        if (known) return { data: { signedUrl: known }, error: null };
+        if (isFilm(path)) {   // vidéo : lue en direct, avec le même lien pendant un jour
+          let saved = null;
+          try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
+          if (saved?.until > Date.now() + HOUR) return { data: { signedUrl: saved.url }, error: null };
+          const made = await raw.sign(path, 86400);
+          if (!made.error) try {
+            localStorage.setItem(key, JSON.stringify({ url: made.data.signedUrl, until: Date.now() + 23 * HOUR }));
+          } catch {}
+          return made;
+        }
+        const got = await fetchOnce(name, { download: raw.download }, path);
+        if (got.error || !got.data) return raw.sign(path, seconds);
+        const url = URL.createObjectURL(got.data);
+        urls.set(key, url);
+        return { data: { signedUrl: url }, error: null };
+      }
+      bucket.download = (path) => fetchOnce(name, { download: raw.download }, path);
+      bucket.createSignedUrl = link;
+      bucket.createSignedUrls = async (paths, seconds) => {
+        const links = await Promise.all(paths.map(path => link(path, seconds)));
+        return { data: links.map((l, i) => ({ path: paths[i], signedUrl: l.data?.signedUrl })), error: null };
+      };
+      bucket.remove = async (paths) => {
+        const cache = await open();
+        for (const path of paths) {
+          urls.delete(keyOf(name, path));
+          try { localStorage.removeItem(keyOf(name, path)); } catch {}
+          await cache?.delete(keyOf(name, path));
+        }
+        return raw.remove(paths);
+      };
+      return bucket;
+    }
+    Object.defineProperty(client, "storage", { configurable: true, value: { from } });
+
+    client.auth.onAuthStateChange((event) => {   // déconnexion : on efface les fichiers gardés
+      if (event !== "SIGNED_OUT") return;
+      urls.clear();
+      try { Object.keys(localStorage).filter(k => k.includes("/media-cache/")).forEach(k => localStorage.removeItem(k)); } catch {}
+      window.caches?.delete("ezen-media");
+    });
+    (async () => {   // ménage des fichiers périmés
+      const cache = await open();
+      for (const request of await cache?.keys() || []) {
+        const name = request.url.split("/media-cache/")[1]?.split("/")[0];
+        const hit = await cache.match(request);
+        if (Date.now() - Number(hit.headers.get("x-ezen-time")) > (LIFE[name] || 0) * HOUR) await cache.delete(request);
+      }
+    })().catch(() => {});
+  })();
 
   let me = null;       // utilisateur connecté
   let friend = null;   // membre avec qui je discute
@@ -2358,6 +2449,7 @@ Object.entries(links).forEach(([id, page]) => {
     listen();
     ping();
     purge();
+    purgePosts();
     refreshPush();
   }
 
@@ -2369,15 +2461,17 @@ Object.entries(links).forEach(([id, page]) => {
       .update({ last_seen: new Date().toISOString() }).eq("id", me.id).select();
     discreet = data?.[0]?.show_online === false;
   }
+  let beat = 0;
   setInterval(async () => {
     if (!me || document.hidden) return;
     await ping();
+    purge();
     if (friend && !friend.group) {
       const { data } = await client.from("profiles")
         .select("last_seen").eq("id", friend.id).maybeSingle();
       if (data && friend) { friend.last_seen = data.last_seen; showStatus(); }
       loadTheme();   // l'autre a pu changer le thème
-    } else if ($("members").classList.contains("active")) loadContacts();
+    } else if (++beat % 4 === 0 && $("members").classList.contains("active")) loadContacts();
   }, 30000);
 
   // PHOTOS
@@ -2683,6 +2777,16 @@ Object.entries(links).forEach(([id, page]) => {
   $("timerButton").onclick = () => { loadTimer(); $("timerSheet").hidden = false; };
   $("timerClose").onclick = () => { $("timerSheet").hidden = true; };
 
+  const POST_LIFE = 48 * 3600000;
+  async function purgePosts() {
+    const limit = new Date(Date.now() - POST_LIFE).toISOString();
+    const { data } = await client.from("posts").select("id, image_path").eq("user_id", me.id).lte("created_at", limit);
+    if (!data?.length) return;
+    const paths = data.map(p => p.image_path).filter(Boolean);
+    if (paths.length && (await client.storage.from("posts").remove(paths)).error) return;
+    await client.from("posts").delete().eq("user_id", me.id).lte("created_at", limit);
+  }
+
   // efface mes messages expirés (et leurs fichiers)
   async function purge() {
     const { data } = await client.rpc("purge_expired");
@@ -2921,7 +3025,6 @@ Object.entries(links).forEach(([id, page]) => {
         item.style.setProperty("--cover", 'url("' + url + '")');
         item.classList.add("covered");
       });
-      preload(theirs[0]);
       items.push(item);
     });
     $("storyRow").replaceChildren(...items);
@@ -2960,7 +3063,6 @@ Object.entries(links).forEach(([id, page]) => {
     $("storyReplyInput").value = "";
     $("replySent").hidden = true;
     $("viewer").hidden = false;
-    list.slice(0, 5).forEach(preload);
     showStory();
   }
 
@@ -3108,7 +3210,6 @@ Object.entries(links).forEach(([id, page]) => {
       image.src = url;
     }
     preload(queue[position + 1]);
-    preload(queue[position + 2]);
   }
 
   function nextStory() {
@@ -3802,7 +3903,7 @@ Object.entries(links).forEach(([id, page]) => {
   watchPage("notifications", loadSocial);
   watchPage("profile", myFollows);
   setTimeout(() => { loadSocial(); if (me) myFollows().catch(() => {}); }, 2500);
-  setInterval(() => { if (!document.hidden && !$("notifications").classList.contains("active")) loadSocial(); }, 45000);
+  setInterval(() => { if (!document.hidden && !$("notifications").classList.contains("active")) loadSocial(); }, 180000);
 
   const ICONS = {
     heart: "M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200z",
@@ -3861,7 +3962,7 @@ Object.entries(links).forEach(([id, page]) => {
   async function loadFeed() {
     const turn = ++feedTurn;
     await loadVerified();
-    const posts = await client.from("posts").select("*").order("id", { ascending: false }).limit(50);
+    const posts = await client.from("posts").select("*").gt("created_at", new Date(Date.now() - POST_LIFE).toISOString()).order("id", { ascending: false }).limit(50);
     if (turn !== feedTurn || !me) return;
     if (posts.error) return showMessage("feedMessage", "Erreur : " + posts.error.message);
     const ids = posts.data.map(p => p.id);
@@ -4090,7 +4191,7 @@ Object.entries(links).forEach(([id, page]) => {
   function postImage(path) {
     const video = isVideo(path);
     const img = make(video ? "video" : "img", "postphoto");
-    if (video) { img.controls = true; img.playsInline = true; img.preload = "metadata"; }
+    if (video) { img.controls = true; img.playsInline = true; img.preload = "none"; }
     else { img.alt = "Photo publiée"; img.loading = "lazy"; }
     const known = postLinks.get(path);
     if (known && known.until > Date.now()) img.src = known.url;
@@ -4533,7 +4634,7 @@ Object.entries(links).forEach(([id, page]) => {
     const [links, people, msgs, fire, groups, members] = await Promise.all([
       client.from("friendships").select("*"),
       client.from("profiles").select("id, username, bio, avatar_path, last_seen").neq("id", me.id),
-      client.from("messages").select("*").order("id", { ascending: false }).limit(500),
+      client.from("messages").select("*").or("expires_at.is.null,expires_at.gt." + new Date().toISOString()).order("id", { ascending: false }).limit(500),
       streaks(),
       client.from("groups").select("*"),
       client.from("group_members").select("*").eq("user_id", me.id)
@@ -5389,6 +5490,9 @@ Object.entries(links).forEach(([id, page]) => {
   $("replyCancel").onclick = cancelReply;
 
   function addBubble(m) {
+    if (m.expires_at && new Date(m.expires_at) <= Date.now()) return void removeBubble(m.id);
+    const known = document.querySelector(`#chatList .bubble[data-id="${m.id}"]`);
+    if (known && m.expires_at) known.dataset.expires = m.expires_at;
     if (!belongs(m)) return;
     const mine = m.sender_id === me.id;
     const list = $("chatList");
@@ -5483,7 +5587,7 @@ Object.entries(links).forEach(([id, page]) => {
       const video = document.createElement("video");
       video.controls = true;
       video.playsInline = true;
-      video.preload = "metadata";
+      video.preload = "none";
       video.onclick = (e) => e.stopPropagation();
       video.onloadedmetadata = toBottom;
       showImage(video, m.video_path);
@@ -5553,7 +5657,7 @@ Object.entries(links).forEach(([id, page]) => {
       let file = null;
       if (path) {   // charger avant de consommer la vue : une coupure réseau ne la fait pas perdre
         if (E2E.encrypted(path) && !E2E.readable(path)) throw new Error("fichier chiffré illisible sur cet appareil");
-        const down = await client.storage.from("chat").download(path);
+        const down = await rawStorage.from("chat").download(path);
         if (down.error) throw down.error;
         file = E2E.encrypted(path) ? await E2E.openFile(path, down.data) : down.data;
       } else if (m.content && m.secret?.startsWith("🔒")) throw new Error("message illisible sur cet appareil");
