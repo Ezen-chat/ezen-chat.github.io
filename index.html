@@ -2273,6 +2273,7 @@ Object.entries(links).forEach(([id, page]) => {
   let recovering = location.hash.includes("type=recovery");
   const redirectUrl = location.origin + location.pathname;
 
+  const STAMPS = { "👍": "Grave", "❤️": "Love", "😂": "MDR", "😮": "Quoi ?!", "😢": "Aïe", "🔥": "Le feu" };
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   // MOINS DE TRAFIC : un fichier déjà reçu est gardé sur l'appareil au lieu d'être retéléchargé
@@ -2515,6 +2516,128 @@ Object.entries(links).forEach(([id, page]) => {
     }
   }
 
+  // RETOUCHE avant envoi : cadrer, zoomer, tourner, filtre
+  const FILTERS = {
+    "Normal": null,
+    "Braise": (r, g, b) => [r * 1.12 + 8, g, b * .86],
+    "Menthe": (r, g, b) => [r * .9, g * 1.07 + 5, b],
+    "Nuit": (r, g, b) => [r * .82, g * .84, b * 1.18 + 6],
+    "Noir": (r, g, b) => { const v = (r * .3 + g * .59 + b * .11) * 1.1 - 10; return [v, v, v]; }
+  };
+  async function editPhoto(file, max, profile) {
+    const url = URL.createObjectURL(file), img = new Image();
+    try { img.src = url; await img.decode(); } finally { URL.revokeObjectURL(url); }
+    const base = document.createElement("canvas");
+    const fit = Math.min(1, Math.max(max, 1280) / Math.max(img.naturalWidth, img.naturalHeight));
+    base.width = Math.round(img.naturalWidth * fit);
+    base.height = Math.round(img.naturalHeight * fit);
+    base.getContext("2d").drawImage(img, 0, 0, base.width, base.height);
+
+    const box = document.createElement("dialog");
+    box.className = "editor";
+    box.innerHTML = '<div class="edbar"><button type="button" data-a="cancel">Annuler</button><button type="button" data-a="turn">Tourner</button><button type="button" data-a="ok">Valider</button></div><div class="edstage"><canvas></canvas></div><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><div class="edrow formats"></div><div class="edrow filters"></div>';
+    document.body.append(box);
+    box.showModal();
+    const view = box.querySelector("canvas"), zoom = box.querySelector("input"), stage = box.querySelector(".edstage");
+    let source = base, turned = base, ratio = profile ? 1 : 0, look = "Normal", x = 0, y = 0;
+
+    function filtered(from) {
+      const fn = FILTERS[look];
+      if (!fn) return from;
+      const out = document.createElement("canvas");
+      out.width = from.width; out.height = from.height;
+      const ctx = out.getContext("2d");
+      ctx.drawImage(from, 0, 0);
+      const data = ctx.getImageData(0, 0, out.width, out.height), px = data.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const c = fn(px[i], px[i + 1], px[i + 2]);
+        px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2];
+      }
+      ctx.putImageData(data, 0, 0);
+      return out;
+    }
+    // zone gardée de la photo, en pixels de la photo
+    function crop() {
+      const r = ratio || source.width / source.height;
+      const w = Math.min(source.width, source.height * r) / zoom.value, h = w / r;
+      x = Math.max(0, Math.min(source.width - w, x));
+      y = Math.max(0, Math.min(source.height - h, y));
+      return [x, y, w, h];
+    }
+    function draw() {
+      const [cx, cy, w, h] = crop();
+      const scale = Math.min(stage.clientWidth / w, stage.clientHeight / h);
+      view.width = Math.round(w * scale * 2); view.height = Math.round(h * scale * 2);
+      view.style.width = w * scale + "px";
+      view.style.height = h * scale + "px";
+      view.classList.toggle("round", !!profile);
+      view.getContext("2d").drawImage(source, cx, cy, w, h, 0, 0, view.width, view.height);
+    }
+    function center() {
+      zoom.value = 1; x = y = 0;
+      const [, , w, h] = crop();
+      x = (source.width - w) / 2; y = (source.height - h) / 2;
+      draw();
+    }
+    function chips(row, list, current, pick) {
+      row.replaceChildren(...list.map(([label, value]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = label;
+        b.className = value === current ? "on" : "";
+        b.onclick = () => { pick(value); chips(row, list, value, pick); };
+        return b;
+      }));
+    }
+    if (!profile) chips(box.querySelector(".formats"), [["Original", 0], ["Carré", 1], ["Portrait", .8], ["Story", .5625]], 0,
+      (value) => { ratio = value; center(); });
+    chips(box.querySelector(".filters"), Object.keys(FILTERS).map(n => [n, n]), look,
+      (value) => { look = value; source = filtered(turned); draw(); });
+
+    // glisser pour placer, deux doigts ou curseur pour zoomer
+    const fingers = new Map();
+    let gap = 0;
+    view.onpointerdown = (e) => { view.setPointerCapture(e.pointerId); fingers.set(e.pointerId, e); gap = 0; };
+    view.onpointermove = (e) => {
+      const last = fingers.get(e.pointerId);
+      if (!last) return;
+      fingers.set(e.pointerId, e);
+      if (fingers.size > 1) {
+        const [a, b] = [...fingers.values()], now = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        if (gap) zoom.value = zoom.value * now / gap;
+        gap = now;
+      } else {
+        const step = crop()[2] / view.clientWidth;
+        x -= (e.clientX - last.clientX) * step;
+        y -= (e.clientY - last.clientY) * step;
+      }
+      draw();
+    };
+    view.onpointerup = view.onpointercancel = (e) => { fingers.delete(e.pointerId); gap = 0; };
+    zoom.oninput = draw;
+    center();
+
+    return new Promise((done) => {
+      const close = (result) => { box.close(); box.remove(); done(result); };
+      box.oncancel = (e) => { e.preventDefault(); close(null); };
+      box.querySelector('[data-a="cancel"]').onclick = () => close(null);
+      box.querySelector('[data-a="turn"]').onclick = () => {
+        const out = document.createElement("canvas");
+        out.width = turned.height; out.height = turned.width;
+        const ctx = out.getContext("2d");
+        ctx.translate(out.width, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(turned, 0, 0);
+        turned = out; source = filtered(turned); center();
+      };
+      box.querySelector('[data-a="ok"]').onclick = () => {
+        const [cx, cy, w, h] = crop();
+        const scale = Math.min(1, max / Math.max(w, h));
+        const out = document.createElement("canvas");
+        out.width = Math.round(w * scale); out.height = Math.round(h * scale);
+        out.getContext("2d").drawImage(source, cx, cy, w, h, 0, 0, out.width, out.height);
+        out.toBlob(close, "image/jpeg", 0.85);
+      };
+    });
+  }
+
   $("photoButton").onclick = () => $("photoInput").click();
   $("photoInput").onchange = async () => {
     const file = $("photoInput").files[0];
@@ -2522,7 +2645,8 @@ Object.entries(links).forEach(([id, page]) => {
     $("photoButton").disabled = true;
     showMessage("profileMessage", "Envoi de la photo...");
     try {
-      const blob = await jpeg(file, 320, true);
+      const blob = await editPhoto(file, 320, true);
+      if (!blob) return clearMessage("profileMessage");
       const bucket = client.storage.from("avatars");
       const old = await client.from("profiles")
         .select("avatar_path").eq("id", me.id).single();
@@ -3637,7 +3761,7 @@ Object.entries(links).forEach(([id, page]) => {
   $("storyReply").querySelector(".quick").replaceChildren(...["🔥", "👍", "❤️", "😮", "😂", "😢"].map(emoji => {
     const button = document.createElement("button");
     button.type = "button";
-    button.append(ezIcon(emoji));
+    button.append(stamp(emoji));
     button.onpointerdown = (event) => event.preventDefault();   // garde le clavier ouvert
     button.onclick = () => replyStory(emoji);
     return button;
@@ -3705,7 +3829,8 @@ Object.entries(links).forEach(([id, page]) => {
       if (file.type.startsWith("video/")) {
         extension = checkVideo(file);
       } else {
-        blob = await jpeg(file, 1080);   // plus légère à charger
+        blob = await editPhoto(file, 1080);   // recadrage et filtre, puis photo allégée
+        if (!blob) return clearMessage("membersMessage");
         type = "image/jpeg";
         extension = "jpg";
       }
@@ -4024,7 +4149,7 @@ Object.entries(links).forEach(([id, page]) => {
           if (own?.emoji !== emoji) check(await client.from("post_likes").insert({ post_id: post.id, emoji }));
           await loadFeed();
         });
-        b.append(ezIcon(emoji));
+        b.append(stamp(emoji));
         return b;
       }));
       picker.hidden = true;
@@ -4126,7 +4251,7 @@ Object.entries(links).forEach(([id, page]) => {
         thread.showModal();
       };
       const stats = make("div", "stats",
-        make("span", "", ...(reacted.length ? [...top.map(ezIcon), " " + reacted.length] : [])),
+        make("span", "", ...(reacted.length ? [...top.map(e => stamp(e)), " " + reacted.length] : [])),
         make("span", "", replies.length + (replies.length > 1 ? " commentaires" : " commentaire")));
       const footer = make("div", "pfoot",
         withIcon("heart", action("J'aime", own ? "liked" : "", async () => { picker.hidden = !picker.hidden; })),
@@ -4175,7 +4300,8 @@ Object.entries(links).forEach(([id, page]) => {
     try {
       const video = file.type.startsWith("video/");
       if (video) checkVideo(file);
-      const blob = video ? file : await jpeg(file, 1280);   // photo plus légère, sans la localisation
+      const blob = video ? file : await editPhoto(file, 1280);   // photo plus légère, sans la localisation
+      if (!blob) return void ($("postFile").value = "");
       clearPostPhoto();
       postPhoto = blob;
       $(video ? "postPreviewVideo" : "postPreviewImage").src = URL.createObjectURL(blob);
@@ -5243,7 +5369,6 @@ Object.entries(links).forEach(([id, page]) => {
   // RÉPONSES ET RÉACTIONS
   const loaded = new Map();      // messages affichés
   // le tampon : la base garde les mêmes valeurs, seul l'affichage change
-  const STAMPS = { "👍": "Grave", "❤️": "Love", "😂": "MDR", "😮": "Quoi ?!", "😢": "Aïe", "🔥": "Le feu" };
   function stamp(emoji, count) {
     const el = document.createElement("span");
     el.className = "stamp";
@@ -5799,7 +5924,8 @@ Object.entries(links).forEach(([id, page]) => {
       if (file.type.startsWith("video/")) {
         await sendFile(to, file, file.type, checkVideo(file), "video_path", "Vidéo", extra);
       } else {
-        const blob = await jpeg(file, 1280);
+        const blob = await editPhoto(file, 1280);
+        if (!blob) return clearMessage("chatMessage");
         await sendFile(to, blob, "image/jpeg", "jpg", "image_path", "Photo", extra);
       }
       if (extra) setOnce(false);
@@ -6697,6 +6823,24 @@ html body #feed .thread .stamps{display:flex;flex-wrap:wrap;gap:8px;padding:4px 
 html body #feed .thread .stamps[hidden],html body #feed .thread .stamps:empty{display:none}
 html body #feed .thread .pickstamp{width:auto;margin:0;padding:4px;background:none;border:0;box-shadow:none}
 html body #feed .comment button.answer{display:inline-block;margin-right:14px}
+</style>
+<style>
+/* EZEN : retouche photo et tampons des posts */
+html body dialog.editor[open]{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;display:flex;flex-direction:column;gap:12px;background:#100e17;color:#f1ece1;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px))}
+html body .editor button{width:auto;margin:0;padding:9px 14px;font-size:14px;background:#1c1927;color:#f1ece1;border:1px solid #2c283a;border-radius:14px 14px 14px 4px;box-shadow:none}
+html body .editor button.on,html body .editor button[data-a="ok"]{background:#6f45f6;border-color:#6f45f6}
+html body .editor .edbar{display:flex;justify-content:space-between}
+html body .editor .edstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+html body .editor canvas{touch-action:none;border-radius:10px}
+html body .editor canvas.round{border-radius:50%}
+html body .editor input[type=range]{width:100%;margin:0;padding:0;accent-color:#6f45f6}
+html body .editor .edrow{display:flex;gap:8px;overflow-x:auto;justify-content:safe center}
+html body .editor .edrow:empty{display:none}
+html body #storyReply .quick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+html body #storyReply .quick button{width:auto;height:auto;padding:4px;background:none;border:0;box-shadow:none}
+html body #feed .post .reactions:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
+html body #feed .post .reactions button{width:auto;height:auto;padding:6px;background:none;border:0;box-shadow:none}
+html body #feed .post .reactions button.liked{background:#ffffff22;border-radius:8px}
 </style>
 </body>
 </html>
