@@ -2276,6 +2276,65 @@ Object.entries(links).forEach(([id, page]) => {
   const STAMPS = { "👍": "Grave", "❤️": "Love", "😂": "MDR", "😮": "Quoi ?!", "😢": "Aïe", "🔥": "Le feu" };
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  // FICHIERS SUR CLOUDFLARE R2 (les anciens restent lisibles sur Supabase)
+  const MEDIA = "https://ezenmedia.7cwmbyf9f9.workers.dev";
+  const ON_R2 = ["posts", "chat", "stories"];
+  function onR2(name, bucket) {
+    if (!ON_R2.includes(name)) return bucket;
+    const old = { download: bucket.download.bind(bucket), sign: bucket.createSignedUrl.bind(bucket),
+      remove: bucket.remove.bind(bucket) };
+    const call = async (url, options = {}) => {
+      const { data } = await client.auth.getSession();
+      return fetch(MEDIA + url, { ...options,
+        headers: { ...options.headers, Authorization: "Bearer " + data.session?.access_token } });
+    };
+    // lien R2 si le fichier y est, sinon null
+    const r2Link = async (path, seconds) => {
+      try {
+        const res = await call(`/sign/${name}/${path}?seconds=${seconds || 3600}`, { method: "POST" });
+        if (!res.ok) return null;
+        const { signedUrl } = await res.json();
+        return (await fetch(signedUrl, { method: "HEAD", cache: "no-store" })).ok ? signedUrl : null;
+      } catch { return null; }
+    };
+    bucket.upload = async (path, file, options) => {
+      try {
+        const res = await call(`/${name}/${path}`, { method: "PUT", body: file,
+          headers: { "Content-Type": options?.contentType || file.type } });
+        if (!res.ok) throw new Error((await res.json()).error);
+        return { data: { path }, error: null };
+      } catch (error) { return { data: null, error }; }
+    };
+    bucket.createSignedUrl = async (path, seconds) => {
+      const url = await r2Link(path, seconds);
+      return url ? { data: { signedUrl: url }, error: null } : old.sign(path, seconds);
+    };
+    bucket.createSignedUrls = async (paths, seconds) => ({ error: null,
+      data: await Promise.all(paths.map(async path =>
+        ({ path, signedUrl: (await bucket.createSignedUrl(path, seconds)).data?.signedUrl }))) });
+    bucket.download = async (path) => {
+      const url = await r2Link(path, 600);
+      if (!url) return old.download(path);
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("lecture impossible");
+        return { data: await res.blob(), error: null };
+      } catch (error) { return { data: null, error }; }
+    };
+    bucket.remove = async (paths) => {
+      let failed = null;
+      await Promise.all(paths.map(async path => {
+        try {
+          const res = await call(`/${name}/${path}`, { method: "DELETE" });
+          if (!res.ok) failed = new Error("suppression impossible");
+        } catch (error) { failed = error; }
+      }));
+      const before = await old.remove(paths);
+      return { data: before.data, error: before.error || failed };
+    };
+    return bucket;
+  }
+
   // MOINS DE TRAFIC : un fichier déjà reçu est gardé sur l'appareil au lieu d'être retéléchargé
   const rawStorage = client.storage;
   (() => {
@@ -2304,7 +2363,7 @@ Object.entries(links).forEach(([id, page]) => {
     }
 
     function from(name) {
-      const bucket = rawStorage.from(name);
+      const bucket = onR2(name, rawStorage.from(name));
       const upload = bucket.upload.bind(bucket);
       bucket.upload = (path, file, options) => upload(path, file,
         options?.upsert ? options : { cacheControl: "31536000", ...options });
@@ -5823,7 +5882,7 @@ Object.entries(links).forEach(([id, page]) => {
       let file = null;
       if (path) {   // charger avant de consommer la vue : une coupure réseau ne la fait pas perdre
         if (E2E.encrypted(path) && !E2E.readable(path)) throw new Error("fichier chiffré illisible sur cet appareil");
-        const down = await rawStorage.from("chat").download(path);
+        const down = await onR2("chat", rawStorage.from("chat")).download(path);
         if (down.error) throw down.error;
         file = E2E.encrypted(path) ? await E2E.openFile(path, down.data) : down.data;
       } else if (m.content && m.secret?.startsWith("🔒")) throw new Error("message illisible sur cet appareil");
