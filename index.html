@@ -2354,7 +2354,7 @@ Object.entries(links).forEach(([id, page]) => {
     client.auth.onAuthStateChange((event) => {   // déconnexion : on efface les fichiers gardés
       if (event !== "SIGNED_OUT") return;
       urls.clear();
-      try { Object.keys(localStorage).filter(k => k.includes("/media-cache/")).forEach(k => localStorage.removeItem(k)); } catch {}
+      try { Object.keys(localStorage).filter(k => k.includes("/media-cache/") || k.startsWith("ezen-snap-")).forEach(k => localStorage.removeItem(k)); } catch {}
       window.caches?.delete("ezen-media");
     });
     (async () => {   // ménage des fichiers périmés
@@ -4086,9 +4086,11 @@ Object.entries(links).forEach(([id, page]) => {
 
   async function loadFeed() {
     const turn = ++feedTurn;
+    ghost($("postList"), "feed");
     await loadVerified();
     const posts = await client.from("posts").select("*").gt("created_at", new Date(Date.now() - POST_LIFE).toISOString()).order("id", { ascending: false }).limit(50);
     if (turn !== feedTurn || !me) return;
+    if (posts.error) $("postList").querySelector(".ezghost")?.remove();
     if (posts.error) return showMessage("feedMessage", "Erreur : " + posts.error.message);
     const ids = posts.data.map(p => p.id);
     const [likes, comments, links] = await Promise.all([
@@ -4145,9 +4147,19 @@ Object.entries(links).forEach(([id, page]) => {
       const picker = make("div", "reactions", ...REACTIONS.map(emoji => {
         const b =
         action("", own?.emoji === emoji ? "liked" : "", async () => {
-          if (own) check(await client.from("post_likes").delete().eq("post_id", post.id).eq("user_id", me.id));
-          if (own?.emoji !== emoji) check(await client.from("post_likes").insert({ post_id: post.id, emoji }));
-          await loadFeed();
+          const card = b.closest("article"), adding = own?.emoji !== emoji;
+          const others = reacted.filter(l => l.user_id !== me.id).map(l => l.emoji);
+          const now = adding ? [...others, emoji] : others;
+          card?.querySelector(".likesum")?.replaceChildren(...(now.length
+            ? [...REACTIONS.filter(e => now.includes(e)).map(e => stamp(e)), " " + now.length] : []));
+          b.classList.toggle("liked", adding);
+          picker.hidden = true;
+          try {
+            if (own) check(await client.from("post_likes").delete().eq("post_id", post.id).eq("user_id", me.id));
+            if (adding) check(await client.from("post_likes").insert({ post_id: post.id, emoji }));
+          } finally {
+            await loadFeed();   // revient à l'état réel, même si l'envoi a échoué
+          }
         });
         b.append(stamp(emoji));
         return b;
@@ -4251,7 +4263,7 @@ Object.entries(links).forEach(([id, page]) => {
         thread.showModal();
       };
       const stats = make("div", "stats",
-        make("span", "", ...(reacted.length ? [...top.map(e => stamp(e)), " " + reacted.length] : [])),
+        make("span", "likesum", ...(reacted.length ? [...top.map(e => stamp(e)), " " + reacted.length] : [])),
         make("span", "", replies.length + (replies.length > 1 ? " commentaires" : " commentaire")));
       const footer = make("div", "pfoot",
         withIcon("heart", action("J'aime", own ? "liked" : "", async () => { picker.hidden = !picker.hidden; })),
@@ -4268,6 +4280,7 @@ Object.entries(links).forEach(([id, page]) => {
         stats, footer, picker, thread);
     }));
     if (!posts.data.length) $("postList").replaceChildren("Rien ici pour le moment. Sois le premier à publier !");
+    else snapshot($("postList"), "feed");
   }
 
   $("tabs").addEventListener("click", (event) => {
@@ -4742,7 +4755,7 @@ Object.entries(links).forEach(([id, page]) => {
   function filterList() {
     const text = $("search").value.trim().toLowerCase();
     [...$("memberList").children].forEach(el => {
-      el.style.display = el.dataset.name.includes(text) ? "" : "none";
+      el.style.display = (el.dataset.name ?? "").includes(text) ? "" : "none";
     });
   }
   $("search").oninput = filterList;
@@ -4754,7 +4767,34 @@ Object.entries(links).forEach(([id, page]) => {
   });
 
   let loading = 0;
+  // en attendant le serveur : la dernière liste connue, sinon des formes grises
+  const snapKey = (what) => "ezen-snap-" + me.id + "-" + what;
+  function ghost(box, what) {
+    if (box.children.length) return;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(snapKey(what))); } catch {}
+    const holder = document.createElement("div");
+    holder.className = "ezghost";
+    if (saved && Date.now() - saved.at < 3600000) holder.innerHTML = saved.html;
+    else holder.innerHTML = '<div class="ezsk"><i></i><span><b></b><b></b></span></div>'.repeat(5);
+    box.append(holder);
+    setTimeout(() => holder.remove(), 12000);
+  }
+  // sans le texte des messages, sans les images des posts ni les commentaires
+  function snapshot(box, what) {
+    const copy = box.cloneNode(true);
+    copy.querySelectorAll("dialog, video, audio, .reactions, .ezghost, #feed img, .info small").forEach(e => {
+      if (e.matches(".info small")) e.textContent = "…";
+      else if (!e.matches("img") || !e.closest(".avatar")) e.remove();
+    });
+    copy.querySelectorAll("img").forEach(img => { if (!img.closest(".avatar") || img.src.startsWith("blob:")) img.remove(); });
+    copy.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    const html = [...copy.children].slice(0, what === "feed" ? 5 : 30).map(e => e.outerHTML).join("");
+    try { localStorage.setItem(snapKey(what), JSON.stringify({ at: Date.now(), html })); } catch {}
+  }
+
   async function loadContacts() {
+    ghost($("memberList"), "chats");
     loadStories();
     const turn = ++loading;
     const [links, people, msgs, fire, groups, members] = await Promise.all([
@@ -4844,6 +4884,7 @@ Object.entries(links).forEach(([id, page]) => {
       chats.push([last ? last.id : 0, el]);
     });
     $("memberList").replaceChildren(...chats.sort((a, b) => (b[1].dataset.pin || 0) - (a[1].dataset.pin || 0) || b[0] - a[0]).map(c => c[1]));
+    snapshot($("memberList"), "chats");
     $("inviteList").replaceChildren(...invites);
     $("friendList").replaceChildren(...(pals.length ? pals : ["Aucun ami pour le moment. Touche + pour en inviter un."]));
     if (!invites.length) {
@@ -6083,15 +6124,35 @@ Object.entries(links).forEach(([id, page]) => {
     const to = friend, reply = replying;
     const only = once && !to.group;
     const body = only ? "vu1:" + content.slice(0, 996) : content;
+    // la bulle s'affiche avant la réponse du serveur
+    const pending = document.createElement("div"), pendingText = document.createElement("div"), pendingState = document.createElement("time");
+    pending.className = "bubble mine ezpending";
+    pendingText.className = "text";
+    pendingText.textContent = only ? "Message à voir une fois" : content;
+    pendingState.textContent = "Envoi…";
+    pending.append(pendingText, pendingState);
+    $("chatList").append(pending);
+    pending.scrollIntoView({ block: "end" });
+    $("chatInput").value = "";
+    try {
     const sealed = to.group ? content : await E2E.seal(to.id, body);
     const { data, error } = await client.from("messages")
       .insert({ ...target(to), content: sealed, ...(only && { once: true }), ...(reply && { reply_to: reply }) })
       .select().single();
     if (error) throw error;
     await E2E.open([data]);
-    $("chatInput").value = "";
+    pending.remove();
     cancelReply();
     addBubble(data);
+    } catch (error) {
+      pending.classList.add("failed");
+      pendingState.textContent = "Non envoyé · touche pour reprendre";
+      pending.onclick = () => {
+        if (!$("chatInput").value) $("chatInput").value = content;
+        pending.remove();
+      };
+      throw error;
+    }
   });
 
   handleForm("groupForm", "groupMessage", "Création...", async () => {
@@ -6841,6 +6902,20 @@ html body #storyReply .quick button{width:auto;height:auto;padding:4px;backgroun
 html body #feed .post .reactions:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}
 html body #feed .post .reactions button{width:auto;height:auto;padding:6px;background:none;border:0;box-shadow:none}
 html body #feed .post .reactions button.liked{background:#ffffff22;border-radius:8px}
+</style>
+<style>
+/* EZEN : rapidité */
+.ezghost{pointer-events:none}
+.ezsk{display:flex;gap:12px;align-items:center;padding:12px 4px}
+.ezsk i,.ezsk b{display:block;background:linear-gradient(90deg,#1c1927 30%,#2c283a 50%,#1c1927 70%);background-size:300% 100%;animation:ezsh 1.2s infinite}
+.ezsk i{width:50px;height:50px;border-radius:50%;flex:none}
+.ezsk span{flex:1}
+.ezsk b{height:12px;border-radius:6px;width:55%;margin:6px 0}
+.ezsk b+b{width:35%}
+@keyframes ezsh{from{background-position:100% 0}to{background-position:0 0}}
+html body #chat .bubble.ezpending{opacity:.65}
+html body #chat .bubble.ezpending.failed{opacity:1;outline:1px solid #ff6b85}
+@media(prefers-reduced-motion:reduce){.ezsk i,.ezsk b{animation:none}}
 </style>
 </body>
 </html>
