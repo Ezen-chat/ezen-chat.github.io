@@ -6976,5 +6976,33 @@ html body #chat .bubble.ezpending{opacity:.65}
 html body #chat .bubble.ezpending.failed{opacity:1;outline:1px solid #ff6b85}
 @media(prefers-reduced-motion:reduce){.ezsk i,.ezsk b{animation:none}}
 </style>
+<style id="ezen-beau">
+html body #members .actions .round{width:40px;height:40px;box-shadow:inset 0 0 0 1px var(--bord);background:rgba(var(--v),.4)}
+/* stories : anneau dégradé */
+/* filtres discrets */
+html body #filters button:not(.on){background:rgba(150,130,220,.10)!important;box-shadow:none}
+html body #filters button.on{background:linear-gradient(135deg,#7b4dff,#a14df0)!important;box-shadow:0 6px 18px rgba(111,69,246,.4)}
+/* discussions : une carte par conversation */
+html body #memberList:not(:empty){background:none!important;box-shadow:none!important;padding:0;display:flex;flex-direction:column;gap:8px}
+html body #memberList .member{border:0!important;border-radius:22px;padding:12px 14px;margin:0;background:rgba(var(--v),.45);box-shadow:inset 0 0 0 1px var(--bord)}
+html body #memberList .member.unread{background:linear-gradient(100deg,rgba(111,69,246,.30),rgba(111,69,246,.08));box-shadow:inset 0 0 0 1px rgba(160,130,255,.45)}
+/* Découvrir : zone d'écriture compacte */
+html body #feed #postForm .tools{display:flex;gap:8px}
+html body #feed #postForm .tools button{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:0;height:40px;padding:0 6px;border-radius:99px;font-size:13px;white-space:nowrap}
+html body #feed #postForm .tools svg{width:18px;height:18px;margin:0;flex:none}
+html body #feed #audience button[aria-checked=true]{background:linear-gradient(135deg,#7b4dff,#a14df0);color:#fff}
+html body #feed .post{padding:10px 16px;box-shadow:inset 0 1px 0 var(--lueur),inset 0 0 0 1px var(--bord),0 14px 34px rgba(10,5,30,.28)}
+/* barre du bas plus lisible */
+html body nav#nav::before{box-shadow:inset 0 0 0 1px var(--bord),0 12px 30px rgba(0,0,0,.35)}
+html body nav#nav button.plus{background:linear-gradient(135deg,#7b4dff,#c65cf0)}
+html body #members #storyRow button .avatar:not(.add){position:relative;border-color:transparent!important}
+html body #members #storyRow button .avatar:not(.add)::after{content:"";position:absolute;inset:-3px;border-radius:inherit;padding:3px;background:conic-gradient(from 200deg,#6f45f6,#c65cf0,#ff6b3d,#ffc15a,#6f45f6);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+html body #members #memberList .member{border-radius:22px!important;padding:12px 14px!important;margin:0!important}
+html body #members #memberList:not(:empty){padding:0!important}
+html body #members #storyRow button .avatar:not(.add)::after{content:""!important;display:block!important;position:absolute!important;inset:0!important;width:auto!important;height:auto!important;border:0!important;background:conic-gradient(from 200deg,#6f45f6,#c65cf0,#ff6b3d,#ffc15a,#6f45f6)!important}
+html body #members #storyRow button .avatar:not(.add){border:0!important;box-shadow:inset 0 0 0 6px var(--encre)!important}
+html body #members #feed #audience button[aria-checked=true] :is(small){color:#fff!important}
+html[data-mode=clair] body #feed .post :is(.meta,.meta *){color:var(--gris)!important;opacity:1}
+</style>
 </body>
 </html>
