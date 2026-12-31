@@ -3223,10 +3223,8 @@ Object.entries(links).forEach(([id, page]) => {
         item.style.setProperty("--cover", 'url("' + url + '")');
         item.classList.add("covered");
       });
-      if (person.id !== me.id) {
-        item.dataset.stories = theirs.map(x => x.id).join(",");
-        markSeen(item);
-      }
+      item.dataset.stories = theirs.map(x => x.id).join(",");
+      markSeen(item);
       items.push(item);
     });
     $("storyRow").replaceChildren(...items);
@@ -3367,12 +3365,10 @@ Object.entries(links).forEach(([id, page]) => {
     const seen = () => {
       ready = true;
       $("viewer").classList.remove("loading");
+      rememberStory(story.id);
       if (author.id === me.id) loadViews(story);
       // une deuxième vue est refusée par la base, ce n'est pas grave
-      else {
-        rememberStory(story.id);
-        client.from("story_views").insert({ story_id: story.id }).then(() => {});
-      }
+      else client.from("story_views").insert({ story_id: story.id }).then(() => {});
     };
     if (isVideo(story.path)) {
       const video = $("viewerVideo");
@@ -3997,13 +3993,32 @@ Object.entries(links).forEach(([id, page]) => {
 
   function closeProfile() { $("profileSheet")?.remove(); }
 
+  // « Écrire » dès qu'un contact existe, sans avoir à suivre la personne
+  async function myLinks() {
+    await loadVerified();
+    if (!verified.has(me.id)) return new Map();   // bouton réservé au compte officiel
+    const { data } = await client.from("friendships").select("*").eq("status", "accepted");
+    return new Map((data || []).map(l => [l.requester_id === me.id ? l.addressee_id : l.requester_id, l.id]));
+  }
+  function writeButton(person, link) {
+    return action("Écrire", "follow ecrire", async () => {
+      closeProfile();
+      document.getElementById("followPage")?.remove();
+      openChat(person, link);
+    });
+  }
+
   function showProfile(person, canAdd) {
     closeProfile();
     const avatar = make("span", "avatar");
     setAvatar(avatar, person);
     const sheet = make("div", "sheet", avatar, certify(make("h3", "", person.username), person.id),
       make("p", "", person.bio || "Pas encore de bio."), followCounts(person.id));
-    if (me && person.id !== me.id) sheet.append(followButton(person.id));
+    if (me && person.id !== me.id) {
+      const follow = followButton(person.id);
+      sheet.append(follow);
+      myLinks().then(links => { if (links.has(person.id)) follow.before(writeButton(person, links.get(person.id))); });
+    }
     sheet.append(action("Fermer", "secondary", async () => closeProfile()));
     const back = make("div", "", sheet);
     back.id = "profileSheet";
@@ -4070,10 +4085,13 @@ Object.entries(links).forEach(([id, page]) => {
     page.id = "followPage";
     page.append(make("div", "fhead", action("‹", "", async () => page.remove()), make("strong", "", kind === "followers" ? "Abonnés" : "Suivis")));
     if (!people.length) page.append(make("p", "", "Personne pour l’instant."));
+    const links = await myLinks();
     for (const person of people) {
       const face = make("span", "avatar");
       setAvatar(face, person);
-      page.append(make("div", "frow", face, make("strong", "", person.username), person.id === me.id ? "" : followButton(person.id)));
+      page.append(make("div", "frow", face, make("strong", "", person.username),
+        links.has(person.id) ? writeButton(person, links.get(person.id)) : "",
+        person.id === me.id ? "" : followButton(person.id)));
     }
     document.body.append(page);
     page.showModal();
@@ -7037,6 +7055,11 @@ html body #members #storyRow button .avatar:not(.add)::after{background:conic-gr
 /* story déjà regardée : plus d'anneau de couleur */
 html body #members #storyRow button.seen .avatar:not(.add)::after{display:none!important}
 html body #members #storyRow button.seen .avatar:not(.add){box-shadow:none!important;border:0!important;outline:0!important}
+</style>
+<style id="ezen-ecrire">
+html body #followPage .frow strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #followPage .frow button{flex:none;width:auto;margin:0 0 0 6px;padding:8px 12px;font-size:13px}
+html body button.ecrire{background:linear-gradient(135deg,#9b1cff,#5a00f0)!important;color:#fff!important}
 </style>
 </body>
 </html>
