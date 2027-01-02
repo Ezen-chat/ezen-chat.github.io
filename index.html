@@ -1319,9 +1319,6 @@ html body #storyChoice button{margin:12px 0 0}
       <textarea id="profileBio" rows="3" maxlength="160" placeholder="Parle un peu de toi"></textarea>
       <button type="submit">Enregistrer</button>
     </form>
-    <div class="panel"><h3>Jeux</h3>
-      <button type="button" onclick="location.href='jeu.html?n='+encodeURIComponent(document.getElementById('profileUsername').value)">Qui est le voleur ?</button>
-    </div>
     <div class="panel"><h3>Notifications</h3>
       <small id="pushInfo"></small>
       <button type="button" id="pushButton">Activer les notifications</button>
@@ -1627,6 +1624,7 @@ html body #storyChoice button{margin:12px 0 0}
   <button type="button" data-view="stories"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="11 3"/><path d="M10 8.500l5 3.500-5 3.500z"/></svg><span>Stories</span></button>
   <button type="button" class="plus" aria-label="Ajouter un ami ou un groupe"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button type="button" data-view="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg><span>Découvrir</span></button>
+  <button type="button" id="gameNav" onclick="location.href='jeu.html?n='+encodeURIComponent(document.getElementById('profileUsername').value)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5l-.5 4.5a2.5 2.5 0 0 1-4.4 1.3L15 15H9l-2.100 2.8a2.5 2.500 0 0 1-4.4-1.300L2 12a5 5 0 0 1 5-5z"/><path d="M8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01"/></svg>Jeux</button>
   <button type="button" data-go="profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c0-4.500 3.300-6.500 7.500-6.500s7.500 2 7.500 6.500"/></svg><span>Profil</span></button>
 </nav>
 
@@ -7224,6 +7222,13 @@ html body #chat .bubble button.filecard{display:flex;align-items:center;gap:10px
 .filecard b{flex:none;display:grid;place-items:center;width:42px;height:46px;border-radius:9px;background:#0004;font-size:11px}
 .filecard>span{min-width:0;overflow-wrap:anywhere}
 .filecard small{display:block;opacity:.7;font-size:12px}
+</style>
+<style>
+/* manette en bas, profil en haut à la place de la loupe (la recherche reste affichée) */
+html body nav#nav button[data-go="profile"],html body #searchToggle{display:none!important}
+html body #members .top [data-go="profile"]{display:flex!important;align-items:center;justify-content:center}
+html body #members[data-tab="chats"] #search,html body #members[data-tab="feed"] #search{display:block}
+html body nav#nav:has(button[data-go="profile"].on) #navDrop{display:none}
 </style>
 </body>
 </html>
