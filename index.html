@@ -1548,8 +1548,6 @@ html body #storyChoice button{margin:12px 0 0}
   <div id="storyChoice" class="overlay" hidden><div class="card">
     <h3>Qui peut voir ta story ?</h3>
     <input id="storyCaption" type="text" maxlength="150" placeholder="Ajouter une légende (facultatif)" autocomplete="off">
-    <select id="storyHours" aria-label="Durée"><option value="2">Visible 2 h</option><option value="4">Visible 4 h</option><option value="6">Visible 6 h</option><option value="8">Visible 8 h</option><option value="10">Visible 10 h</option><option value="12">Visible 12 h</option><option value="14">Visible 14 h</option><option value="16">Visible 16 h</option><option value="18">Visible 18 h</option><option value="20">Visible 20 h</option><option value="22">Visible 22 h</option><option value="24" selected>Visible 24 h</option></select>
-    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="storyOnce" style="width:auto;margin:0">Vue unique</label>
     <button type="button" data-visibility="friends">Privé : mes suivis</button>
     <button type="button" data-visibility="public">Public : tous les inscrits</button>
     <button type="button" class="secondary" data-visibility="">Annuler</button>
@@ -1626,6 +1624,7 @@ html body #storyChoice button{margin:12px 0 0}
   <button type="button" data-view="stories"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-dasharray="11 3"/><path d="M10 8.500l5 3.500-5 3.500z"/></svg><span>Stories</span></button>
   <button type="button" class="plus" aria-label="Ajouter un ami ou un groupe"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button type="button" data-view="feed"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></svg><span>Découvrir</span></button>
+  <button type="button" id="gameNav" onclick="location.href='jeu.html?n='+encodeURIComponent(document.getElementById('profileUsername').value)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5l-.5 4.5a2.5 2.5 0 0 1-4.4 1.3L15 15H9l-2.100 2.8a2.5 2.500 0 0 1-4.4-1.300L2 12a5 5 0 0 1 5-5z"/><path d="M8 9.500v3M6.500 11h3M15.500 10h.01M17.500 12h.01"/></svg>Jeux</button>
   <button type="button" data-go="profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c0-4.500 3.300-6.500 7.500-6.500s7.500 2 7.500 6.500"/></svg><span>Profil</span></button>
 </nav>
 
@@ -2967,9 +2966,9 @@ Object.entries(links).forEach(([id, page]) => {
   const POST_LIFE = 48 * 3600000;
   async function purgePosts() {
     const limit = new Date(Date.now() - POST_LIFE).toISOString();
-    const { data } = await client.from("posts").select("*").eq("user_id", me.id).lte("created_at", limit);
+    const { data } = await client.from("posts").select("id, image_path").eq("user_id", me.id).lte("created_at", limit);
     if (!data?.length) return;
-    const paths = data.filter(p => !p.repost_of).map(p => p.image_path).filter(Boolean);
+    const paths = data.map(p => p.image_path).filter(Boolean);
     if (paths.length && (await client.storage.from("posts").remove(paths)).error) return;
     await client.from("posts").delete().eq("user_id", me.id).lte("created_at", limit);
   }
@@ -3177,7 +3176,6 @@ Object.entries(links).forEach(([id, page]) => {
     document.querySelectorAll("#storyRow button[data-stories]").forEach(markSeen);
   }
 
-  function onceSeen() { try { return JSON.parse(localStorage.getItem("ezen-once")) || []; } catch { return []; } }
   async function loadStories() {
     const turn = ++storyTurn;
     const [list, links, people] = await Promise.all([
@@ -3188,9 +3186,6 @@ Object.entries(links).forEach(([id, page]) => {
     if (turn !== storyTurn || !me) return;
     if (list.error || links.error || people.error) return;
     const fresh = (x) => Date.now() - new Date(x.created_at) < 86400000;
-    const mineViews = await client.from("story_views").select("story_id").eq("viewer_id", me.id);
-    const vues = new Set([...(mineViews.data || []).map(v => String(v.story_id)), ...onceSeen()]);
-    const visible = (x) => fresh(x) && (x.user_id === me.id || ((!x.expires_at || Date.parse(x.expires_at) > Date.now()) && !(x.once && vues.has(String(x.id)))));
     // efface mes stories de plus de 24 h
     const old = list.data.filter(x => x.user_id === me.id && !fresh(x));
     if (old.length) {
@@ -3235,11 +3230,11 @@ Object.entries(links).forEach(([id, page]) => {
     sorted.forEach(person => {
       const own = person.id === me.id;
       const friendly = own || contacts.has(person.id);
-      const all = list.data.filter(x => x.user_id === person.id && visible(x));
+      const all = list.data.filter(x => x.user_id === person.id && fresh(x));
       const label = own ? "Ma story" : person.username;
 
       // onglet Stories (inchangé)
-      const theirs = all.filter(x => x.visibility === "public");
+      const theirs = all.filter(x => friendly || x.visibility === "public");
       if (theirs.length) {
         const item = storyItem(theirs, person, label, friendly);
         item.classList.add("in-stories");
@@ -3442,10 +3437,7 @@ Object.entries(links).forEach(([id, page]) => {
       rememberStory(story.id);
       if (author.id === me.id) loadViews(story);
       // une deuxième vue est refusée par la base, ce n'est pas grave
-      else {
-        if (story.once) { try { localStorage.setItem("ezen-once", JSON.stringify([...onceSeen(), String(story.id)])); } catch {} }
-        client.from("story_views").insert({ story_id: story.id }).then(() => { if (story.once) loadStories(); });
-      }
+      else client.from("story_views").insert({ story_id: story.id }).then(() => {});
     };
     if (isVideo(story.path)) {
       const video = $("viewerVideo");
@@ -3982,7 +3974,6 @@ Object.entries(links).forEach(([id, page]) => {
     const file = $("storyFile").files[0];
     if (!file) return;
     const caption = $("storyCaption").value.trim();
-    const hours = Math.min(24, Number($("storyHours").value) || 24), once = $("storyOnce").checked;
     showMessage("membersMessage", "Publication de la story...");
     try {
       let blob = file, type = file.type, extension;
@@ -3999,9 +3990,9 @@ Object.entries(links).forEach(([id, page]) => {
       if (up.error) throw up.error;
       // sans la mise à jour SQL, une story publique échoue (rien n'est élargi par erreur)
       const { error } = await client.from("stories")
-        .insert({ path, ...(visibility === "public" && { visibility }), ...(caption && { caption }), ...(once && { once }), ...(hours < 24 && { expires_at: new Date(Date.now() + hours * 3600000).toISOString() }) });
+        .insert({ path, ...(visibility === "public" && { visibility }), ...(caption && { caption }) });
       if (error) { await client.storage.from("stories").remove([path]); throw error; }
-      showMessage("membersMessage", "Story publiée pour " + hours + " heures.");
+      showMessage("membersMessage", "Story publiée pour 24 heures.");
       loadStories();
     } catch (error) {
       showMessage("membersMessage", "Erreur : " + error.message);
@@ -4266,20 +4257,6 @@ Object.entries(links).forEach(([id, page]) => {
     showMessage("feedMessage", "Merci, c'est signalé.");
   }
 
-  async function ezenShare(path, credit, text) {
-    const { data, error } = await client.storage.from("posts").download(path);
-    if (error) return showMessage("feedMessage", "Erreur : " + error.message);
-    const img = new Image(); img.src = URL.createObjectURL(data); await img.decode();
-    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
-    const size = Math.max(18, c.width / 24), mark = "EZEN · @" + credit;
-    x.font = "800 " + size + "px sans-serif"; x.textAlign = "right"; x.fillStyle = "#fff"; x.shadowColor = "#000"; x.shadowBlur = size / 3;
-    x.fillText(mark, c.width - size, c.height - size);
-    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .9));
-    const file = new File([blob], "ezen-" + credit + ".jpg", { type: "image/jpeg" });
-    if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], text }).catch(() => {});
-    const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-  }
   async function loadFeed() {
     const turn = ++feedTurn;
     ghost($("postList"), "feed");
@@ -4301,7 +4278,7 @@ Object.entries(links).forEach(([id, page]) => {
     if (likes.error || comments.error || links.error) {
       return showMessage("feedMessage", "Erreur : " + (likes.error || comments.error || links.error).message);
     }
-    const people = await authors([...new Set([me.id, ...posts.data.map(p => p.user_id), ...posts.data.map(p => p.repost_author).filter(Boolean), ...comments.data.map(c => c.user_id)])]);
+    const people = await authors([...new Set([me.id, ...posts.data.map(p => p.user_id), ...comments.data.map(c => c.user_id)])]);
     if (turn !== feedTurn || !me) return;
     const failed = people.error;
     if (failed) return showMessage("feedMessage", "Erreur : " + failed.message);
@@ -4327,7 +4304,7 @@ Object.entries(links).forEach(([id, page]) => {
         if (!mine) return report("post", post.id);
         if (!confirm("Supprimer cette publication ?")) return;
         check(await client.from("posts").delete().eq("id", post.id));
-        if (post.image_path && !post.repost_of) await client.storage.from("posts").remove([post.image_path]);
+        if (post.image_path) await client.storage.from("posts").remove([post.image_path]);
         await loadFeed();
       }));
       if (!mine && !known.has(post.user_id)) menu.prepend(action("Suivre", "", async () => {
@@ -4465,33 +4442,15 @@ Object.entries(links).forEach(([id, page]) => {
         withIcon("heart", action("J'aime", own ? "liked" : "", async () => { picker.hidden = !picker.hidden; })),
         withIcon("comment", action("Commenter", "", toggleThread)),
         withIcon("share", action("Partager", "", async () => {
-          const credit = (post.repost_author ? byId.get(post.repost_author)?.username : author.username) || "Membre";
-        const text = (post.image_path && post.content === "📷" ? (isVideo(post.image_path) ? "Une vidéo" : "Une photo") : post.content) + "\n— @" + credit + " sur EZEN " + location.origin + location.pathname;
-          if (post.image_path && !isVideo(post.image_path)) return ezenShare(post.image_path, credit, text);
-        if (navigator.share) return navigator.share({ text }).catch(() => {});
+          const text = (post.image_path && post.content === "📷" ? (isVideo(post.image_path) ? "Une vidéo" : "Une photo") : post.content) + "\n— " + author.username + " sur EZEN " + location.origin + location.pathname;
+          if (navigator.share) return navigator.share({ text }).catch(() => {});
           await navigator.clipboard.writeText(text);
           showMessage("feedMessage", "Copié !");
         })));
       const body = post.image_path && post.content === "📷" ? "" : make("p", post.bg ? "themed bg" + post.bg : "", post.content);
-      if (post.visibility === "friends") footer.lastElementChild.remove(); // pas de partage
-      else {
-        const again = action("", "repost", async () => {
-          const root = post.repost_of || post.id, source = post.repost_author || post.user_id;
-          if (source === me.id) return showMessage("feedMessage", "C’est déjà ta publication.");
-          const { error } = await client.from("posts").insert({ repost_of: root, repost_author: source, topic: post.topic || "Pensées", content: post.content, bg: post.bg || 0, image_path: post.image_path || null, visibility: "public" });
-          if (error) return showMessage("feedMessage", error.code === "23505" ? "Déjà republiée." : "Erreur : " + error.message);
-          await loadFeed();
-        });
-        again.setAttribute("aria-label", "Republier");
-        again.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V9a3 3 0 0 1 3-3h12m-3-3 3 3-3 3M20 13v2a3 3 0 0 1-3 3H5m3 3-3-3 3-3"/></svg>';
-        footer.append(again);
-      }
-      const origin = post.repost_author ? byId.get(post.repost_author) : null;
-      if (post.repost_of) head.querySelector(".who").append(make("small", "origin", "⇄ Publication d’origine : @" + (origin?.username || "compte supprimé")));
-      const card = make("article", "post", head, menu, body, post.image_path ? postImage(post.image_path) : "",
+      if (post.visibility === "friends") footer.lastElementChild.remove();   // pas de partage
+      return make("article", "post", head, menu, body, post.image_path ? postImage(post.image_path) : "",
         stats, footer, picker, thread);
-      card.dataset.mark = "EZEN · @" + ((post.repost_of ? origin?.username : author.username) || "Membre");
-      return card;
     }));
     if (!posts.data.length) $("postList").replaceChildren("Rien ici pour le moment. Sois le premier à publier !");
     else snapshot($("postList"), "feed");
@@ -6543,8 +6502,8 @@ Object.entries(links).forEach(([id, page]) => {
     }
     const sent = await all(() => client.from("messages").select("*").eq("sender_id", me.id).order("id"));
     await wipe("chat", sent.flatMap(m => [m.image_path, m.audio_path, m.video_path, m.file_path]).filter(Boolean));
-    const posts = await all(() => client.from("posts").select("*").eq("user_id", me.id).order("id"));
-    await wipe("posts", posts.filter(p => !p.repost_of).map(p => p.image_path).filter(Boolean));
+    const posts = await all(() => client.from("posts").select("id, image_path").eq("user_id", me.id).order("id"));
+    await wipe("posts", posts.map(p => p.image_path).filter(Boolean));
     const stories = await all(() => client.from("stories").select("id, path").eq("user_id", me.id).order("id"));
     await wipe("stories", stories.map(x => x.path));
     const profile = await client.from("profiles").select("avatar_path").eq("id", me.id).single();
@@ -7264,324 +7223,12 @@ html body #chat .bubble button.filecard{display:flex;align-items:center;gap:10px
 .filecard>span{min-width:0;overflow-wrap:anywhere}
 .filecard small{display:block;opacity:.7;font-size:12px}
 </style>
-<style id="ezen-fusion">
-:root{--encre:#070116;--ardoise:#140533;--trait:rgba(160,100,255,.28);--papier:#f6f1ea;--gris:#a69ec2;--violet:#8b2cff;--braise:#ff6b3d;--etincelle:#ffc15a}
-html body,html body.app{background:radial-gradient(85% 45% at 100% 0,rgba(139,44,255,.38),transparent 70%),radial-gradient(75% 40% at 0 65%,rgba(255,107,61,.16),transparent 70%),#070116 fixed}
-html body #postSend,html body #profileForm button[type=submit]{background-image:linear-gradient(135deg,#8b2cff,#4e00d6)}
-html body #goSignup,html body .auth form button[type=submit]{background-image:linear-gradient(135deg,#8b2cff,#b829ff 65%,#ff6b3d);box-shadow:0 10px 32px rgba(139,44,255,.42);border-radius:20px}
-html body .home h1 span{background:linear-gradient(90deg,#ffc15a,#ff6b3d,#d896ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-html body #feed .post,html body #postForm{background:rgba(24,7,58,.72);border:1px solid var(--trait);border-radius:24px;backdrop-filter:blur(12px)}
-html body input,html body textarea,html body select{background-color:rgba(20,5,51,.85);border-color:var(--trait);border-radius:14px}
-html body #nav{background:rgba(20,5,51,.88);border:1px solid var(--trait);border-radius:26px;backdrop-filter:blur(14px)}
-.xbar{display:flex;gap:8px;flex-wrap:wrap;padding:8px 12px}
-html body .xbar button,html body #xflux{width:auto;margin:0;padding:8px 12px;font-size:13px;border-radius:999px}
-.xmeche{display:block;width:calc(100% - 24px);margin:4px 12px;accent-color:#ff6b3d}
-.xburst{position:fixed;font-size:90px;z-index:999;pointer-events:none;transform:translate(-50%,-50%);animation:xb .8s ease-out forwards;filter:drop-shadow(0 0 18px #ffc15a)}
-@keyframes xb{0%{opacity:0;scale:.3}30%{opacity:1;scale:1.25}100%{opacity:0;translate:0 -80px}}
-#feed .post img,#feed .post video{touch-action:manipulation}
-html.xflux{scroll-snap-type:y mandatory}
-html.xflux #postForm{display:none}
-html.xflux #feed .post{scroll-snap-align:start;scroll-snap-stop:always;min-height:calc(100dvh - 110px);display:flex;flex-direction:column;justify-content:center;margin-bottom:12px}
-html.xflux #feed .post>img,html.xflux #feed .post video{max-height:68dvh;object-fit:contain;width:100%}
-#xmark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.16;font:800 34px sans-serif;transform:rotate(-24deg);color:#fff;z-index:3}
-#xzoom{border:0;padding:0;background:#000;max-width:100vw;max-height:100dvh}#xzoom img{display:block;max-width:100vw;max-height:100dvh}
+<style>
+/* manette en bas, profil en haut à la place de la loupe (la recherche reste affichée) */
+html body nav#nav button[data-go="profile"],html body #searchToggle{display:none!important}
+html body #members .top [data-go="profile"]{display:flex!important;align-items:center;justify-content:center}
+html body #members[data-tab="chats"] #search,html body #members[data-tab="feed"] #search{display:block}
+html body nav#nav:has(button[data-go="profile"].on) #navDrop{display:none}
 </style>
-<script>
-(() => {
-const feed = document.getElementById("feed"), list = document.getElementById("postList");
-if (!feed || !list) return;
-const el = (t, c, txt) => { const e = document.createElement(t); e.className = c || ""; if (txt) e.textContent = txt; return e; };
-const btn = (txt, fn) => { const b = el("button", "secondary", txt); b.type = "button"; b.onclick = () => fn(b); return b; };
-const flux = btn("Flux vertical", b => { const on = document.documentElement.classList.toggle("xflux"); b.textContent = on ? "Quitter le flux vertical" : "Flux vertical"; });
-flux.id = "xflux"; list.before(flux);
-// quitter la page Découvrir coupe le mode plein écran
-new MutationObserver(() => { if (!feed.offsetParent) { document.documentElement.classList.remove("xflux"); flux.textContent = "Flux vertical"; list.querySelectorAll("video").forEach(v => v.pause()); } })
-  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
-function enhance() {
-  list.querySelectorAll("video:not([data-x])").forEach(v => {
-    v.dataset.x = 1; v.loop = true; v.playsInline = true;
-    const range = el("input", "xmeche"); range.type = "range"; range.max = 1000; range.value = 0; range.setAttribute("aria-label", "Progression");
-    v.ontimeupdate = () => { if (v.duration) range.value = v.currentTime / v.duration * 1000; };
-    range.oninput = () => { if (v.duration) v.currentTime = range.value / 1000 * v.duration; };
-    const bar = el("div", "xbar");
-    bar.append(btn("Vitesse 1×", b => { v.playbackRate = v.playbackRate === 1 ? 2 : 1; b.textContent = "Vitesse " + v.playbackRate + "×"; }),
-      btn("Son", b => { v.muted = !v.muted; b.textContent = v.muted ? "Son coupé" : "Son activé"; }),
-      btn("Plein écran", () => (v.requestFullscreen || v.webkitEnterFullscreen)?.call(v)));
-    (v.closest(".videobox") || v).after(range, bar);
-  });
-}
-new MutationObserver(enhance).observe(list, { childList: true, subtree: true }); enhance();
-// double toucher = flamme ; toucher long d'une photo = agrandir
-let last = 0, lastTarget;
-list.addEventListener("pointerup", e => {
-  const media = e.target.closest("img,video,p.themed"), post = e.target.closest("article");
-  if (!media || !post || e.target.closest("button,.phead")) return;
-  if (e.timeStamp - last < 320 && lastTarget === media) {
-    const s = el("span", "xburst", "🔥"); s.style.left = e.clientX + "px"; s.style.top = e.clientY + "px"; document.body.append(s); setTimeout(() => s.remove(), 800);
-    const fire = post.querySelector(".reactions button:nth-child(6)");
-    if (fire && !fire.classList.contains("liked")) fire.click();
-    last = 0;
-  } else { last = e.timeStamp; lastTarget = media; }
-});
-let hold;
-list.addEventListener("pointerdown", e => {
-  if (!e.target.matches("article>img")) return;
-  hold = setTimeout(() => { const d = el("dialog"); d.id = "xzoom"; const i = el("img"); i.src = e.target.src; d.append(i); d.onclick = () => d.remove(); document.body.append(d); d.showModal(); }, 550);
-});
-["pointerup", "pointercancel", "pointermove"].forEach(n => list.addEventListener(n, () => clearTimeout(hold)));
-// filigrane sur les stories
-const viewer = document.getElementById("viewer");
-if (viewer) { const m = el("div", "", "EZEN"); m.id = "xmark"; viewer.append(m); }
-})();
-</script>
-<style id="ezen-apercu">
-html body .home .scene{display:none}
-html body .home.active{min-height:100dvh;display:flex;flex-direction:column}
-html body .home .wordmark{font-size:22px;color:var(--papier)}
-html body .home h1{font-size:46px;line-height:1.02;font-weight:900;letter-spacing:-1.8px;margin-top:auto}
-html body .home h1 br{display:inline}html body .home h1 span{color:transparent}
-html body .home p{margin-bottom:auto}
-#xtop{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;font:900 19px sans-serif}
-#xtop div{display:flex;gap:6px}html body #xtop button{width:auto;margin:0;padding:8px 12px;font-size:12px;border-radius:999px}
-html.xflux,html.xflux body{padding:0;margin:0}
-html.xflux #feed>:not(#postList):not(#xtop):not(#postForm):not(#feedMessage),html.xflux body>footer,html.xflux .page.active>:not(#feed){display:none!important}
-html.xflux #xtop{position:fixed;z-index:20;top:env(safe-area-inset-top,0px);left:50%;translate:-50%;width:min(100%,480px);padding:12px 16px}
-html.xflux.xpub #postForm{display:block;position:fixed;z-index:25;left:50%;translate:-50%;top:60px;width:min(94%,460px);background:#140533}
-html.xflux #postList{max-width:480px;margin:0 auto}
-html.xflux #feed .post{position:relative;height:100dvh;min-height:0;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:linear-gradient(155deg,#2b0d75,#8b2cff 60%,#ff6b3d);backdrop-filter:none;display:block}
-html.xflux #feed .post>.postphoto,html.xflux #feed .post>.videobox,html.xflux #feed .post .videobox video{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border-radius:0;margin:0}
-html.xflux #feed .post::after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(7,1,22,.94));pointer-events:none}
-html.xflux #feed .post>p{position:absolute;z-index:3;left:16px;right:84px;bottom:125px;margin:0;font-size:16px;text-shadow:0 1px 6px #000}
-html.xflux #feed .post>p.themed,html.xflux #feed .post:not(:has(>.postphoto,>.videobox))>p{top:25%;bottom:auto;font-size:30px;font-weight:900;line-height:1.15}
-html.xflux #feed .post>.phead{position:absolute;z-index:4;left:16px;bottom:180px;padding:0;gap:8px}
-html.xflux #feed .post>.phead{right:84px}
-html.xflux #feed .post>.phead .more{display:grid;place-items:center;width:44px;height:44px;margin-left:auto;border-radius:50%;background:rgba(14,4,36,.6)}
-html.xflux #feed .post>.menu:not([hidden]){position:absolute;z-index:12;left:16px;right:84px;bottom:262px;top:auto;background:#140533;border:1px solid var(--trait);border-radius:16px;padding:8px;max-height:50dvh;overflow:auto}
-html.xflux #feedMessage:not(:empty){display:block!important;position:fixed;z-index:40;top:64px;left:12px;right:12px;margin:0;padding:12px;background:#140533;border:1px solid var(--braise);border-radius:14px;text-align:center}
-html.xflux #feed .post>.pfoot{position:absolute;z-index:6;right:10px;bottom:120px;display:flex;flex-direction:column;gap:14px;width:auto;border:0;padding:0;margin:0}
-html.xflux #feed .post>.pfoot button,html.xflux #feed .post .xbar button{width:52px;height:52px;flex:none;padding:0;border-radius:50%;background:rgba(14,4,36,.6);border:1px solid rgba(255,255,255,.16);font-size:0;display:grid;place-items:center}
-html.xflux #feed .post>.pfoot svg{width:22px;height:22px}
-html.xflux #feed .post .xbar{position:absolute;z-index:6;right:10px;bottom:320px;flex-direction:column;padding:0}
-html.xflux #feed .post .xbar button{font-size:10px}
-html.xflux #feed .post>.stats{position:absolute;z-index:4;left:16px;right:84px;bottom:95px;margin:0;padding:0}
-html.xflux #feed .post>.xmeche{position:absolute;z-index:8;left:0;bottom:75px}
-html.xflux #feed .post>.reactions:not([hidden]){z-index:9}
-</style>
-<script>
-(() => {
-const feed = document.getElementById("feed"), list = document.getElementById("postList"), root = document.documentElement;
-if (!feed || !list) return;
-document.getElementById("xflux").remove();
-let immersive = true;
-const top = document.createElement("div"); top.id = "xtop";
-top.innerHTML = '<span>EZEN.</span><div><button type="button" class="secondary">+ Publier</button><button type="button" class="secondary">Vue classique</button></div>';
-list.before(top);
-const [pub, mode] = top.querySelectorAll("button");
-const sync = () => { const on = immersive && !!feed.offsetParent; if (root.classList.contains("xflux") !== on) root.classList.toggle("xflux", on); };
-pub.onclick = () => { if (immersive) root.classList.toggle("xpub"); else document.getElementById("postText").focus(); };
-mode.onclick = () => { immersive = !immersive; root.classList.remove("xpub"); mode.textContent = immersive ? "Vue classique" : "Flux vertical"; sync(); };
-new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
-sync();
-// toucher la vidéo = lecture ou pause (le double toucher reste la flamme)
-let tap;
-list.addEventListener("click", e => {
-  const v = e.target.closest("video"); if (!v) return;
-  e.preventDefault(); clearTimeout(tap);
-  if (e.detail > 1) return;
-  tap = setTimeout(() => v.paused ? v.play().catch(() => {}) : v.pause(), 320);
-});
-// lecture automatique seulement si le mode Éco est désactivé
-const io = new IntersectionObserver(es => es.forEach(e => { let eco = true; try { eco = localStorage.getItem("ezen-eco") !== "0"; } catch {}
-  if (e.intersectionRatio <= .6) e.target.pause(); else if (!eco) { e.target.muted = true; e.target.play().catch(() => {}); } }), { threshold: [0, .6] });
-const watch = () => list.querySelectorAll("video:not([data-io])").forEach(v => { v.dataset.io = 1; v.controls = false; io.observe(v); });
-new MutationObserver(watch).observe(list, { childList: true, subtree: true }); watch();
-const nav = { feed: "Flux", chats: "Messages" };
-for (const [k, label] of Object.entries(nav)) { const b = document.querySelector(`#nav [data-view="${k}"]`); const t = b && [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (t) t.textContent = label; }
-})();
-</script>
-<style id="ezen-cam">
-#xcam{border:0;padding:0;width:100%;max-width:480px;height:100dvh;max-height:none;margin:0 auto;background:#000;color:#fff;overflow:hidden}
-#xcam[open]{display:flex;flex-direction:column}
-#xcam .xstage{flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none}
-#xcam .xstage>*{width:100%;height:100%;object-fit:contain}
-#xcam .xcount{position:absolute;inset:0;display:grid;place-items:center;font:900 96px sans-serif;pointer-events:none;text-shadow:0 0 20px #000}
-#xcam p{margin:0;padding:6px 12px;text-align:center;font-size:13px}
-#xcam .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:6px 10px calc(8px + env(safe-area-inset-bottom,0px))}
-#xcam [hidden]{display:none!important}
-html body #xcam button{margin:0;width:auto;padding:11px 13px;font-size:13px}
-html.xflux .page.active>#membersMessage:not(:empty){display:block!important;position:fixed;z-index:30;top:60px;left:12px;right:12px}
-</style>
-<script>
-(() => {
-const postInput = document.getElementById("postFile"), storyInput = document.getElementById("storyFile");
-if (!postInput) return;
-const d = document.createElement("dialog"); d.id = "xcam";
-const b = (k, t, c) => `<button type="button" data-k="${k}" class="${c || "secondary"}">${t}</button>`;
-d.innerHTML = `<div class="xstage"><video autoplay playsinline muted></video><img hidden alt="Aperçu"><span class="xcount"></span></div><p role="status"></p>
-<div class="row live">${b("timer","Minuteur : non")}${b("torch","Torche")}${b("flip","Retourner")}${b("eco","Éco : non")}</div>
-<div class="row live">${b("gallery","Galerie")}${b("shoot","Photo","x")}${b("film","Filmer","x")}</div>
-<div class="row review" hidden>${b("text","Texte et emojis")}${b("homework","Mode Devoir")}${b("retake","Reprendre")}${b("post","Publier","x")}${b("story","En story","x")}</div>
-<div class="row">${b("close","Fermer")}</div><input type="file" accept="image/*,video/*" hidden>`;
-document.body.append(d);
-const q = s => d.querySelector(s), video = q("video"), img = q("img"), info = q("p"), count = q(".xcount"), picker = q("input"), stage = q(".xstage");
-const k = n => d.querySelector(`[data-k="${n}"]`);
-let stream, track, recorder, clock, file, facing = "environment", session = 0, delay = 0, eco = false, torch = false, zoom = 1, optical = false, busy = false;
-eco = true; try { eco = localStorage.getItem("ezen-eco") !== "0"; } catch {}
-const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null; };
-const reset = () => { session++; clearInterval(clock); busy = false; count.textContent = ""; if (recorder) { recorder.onstop = null; if (recorder.state === "recording") recorder.stop(); recorder = null; } k("film").classList.remove("rec"); stop(); };
-const mirror = () => video.style.transform = `scale(${(facing === "user" ? -1 : 1) * (optical ? 1 : zoom)}, ${optical ? 1 : zoom})`;
-const screen = review => { d.querySelectorAll(".live").forEach(r => r.hidden = review); q(".review").hidden = !review; };
-async function live() {
-  reset(); const mine = session; file = null; zoom = 1; torch = false; optical = false; screen(false); img.hidden = true; video.hidden = false; info.textContent = "";
-  k("eco").textContent = "Éco : " + (eco ? "oui" : "non"); k("shoot").disabled = k("film").disabled = true; k("torch").hidden = true;
-  try {
-    const cam = { facingMode: facing, width: { ideal: eco ? 854 : 1280 }, height: { ideal: eco ? 480 : 720 } };
-    let s;
-    try { s = await navigator.mediaDevices.getUserMedia({ video: cam, audio: true }); }
-    catch { s = await navigator.mediaDevices.getUserMedia({ video: cam }); }
-    if (mine !== session || !d.open) return s.getTracks().forEach(t => t.stop());
-    stream = s; video.srcObject = s; track = s.getVideoTracks()[0];
-    const can = track.getCapabilities?.() || {};
-    optical = !!can.zoom; k("torch").hidden = !can.torch; mirror();
-    k("shoot").disabled = false; k("film").disabled = !window.MediaRecorder;
-  } catch { info.textContent = "Caméra indisponible. Autorise-la (site en https) ou choisis Galerie."; }
-}
-function review(f) {
-  reset(); file = f; screen(true);
-  const photo = f.type.startsWith("image/");
-  video.hidden = true; img.hidden = !photo; info.textContent = photo ? "" : "Vidéo prête";
-  if (photo) img.src = URL.createObjectURL(f);
-  else { img.hidden = true; video.hidden = false; video.style.transform = ""; video.src = URL.createObjectURL(f); video.loop = true; video.play().catch(() => {}); }
-  k("text").hidden = k("homework").hidden = !photo;
-}
-const done = () => { reset(); video.removeAttribute("src"); if (d.open) d.close(); };
-const send = input => { const t = new DataTransfer(); t.items.add(file); done(); input.files = t.files; input.dispatchEvent(new Event("change", { bubbles: true })); };
-const countdown = action => {
-  if (busy) return;
-  if (!delay) return action();
-  let n = delay; busy = true; count.textContent = n;
-  clock = setInterval(() => { count.textContent = --n || ""; if (!n) { clearInterval(clock); busy = false; action(); } }, 1000);
-};
-const toFile = canvas => canvas.toBlob(x => x && review(new File([x], "photo.jpg", { type: "image/jpeg" })), "image/jpeg", eco ? .65 : .9);
-function snap() {
-  const w = video.videoWidth, h = video.videoHeight; if (!w) return;
-  const z = optical ? 1 : zoom, c = document.createElement("canvas"); c.width = w; c.height = h;
-  c.getContext("2d").drawImage(video, (w - w / z) / 2, (h - h / z) / 2, w / z, h / z, 0, 0, w, h);
-  toFile(c);
-}
-function record() {
-  const type = ["video/mp4", "video/webm"].find(t => MediaRecorder.isTypeSupported(t));
-  if (!type) return void (info.textContent = "Vidéo non prise en charge ici.");
-  const parts = [];
-  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: eco ? 600000 : 1500000 });
-  recorder.ondataavailable = e => parts.push(e.data);
-  recorder.onstop = () => review(new File(parts, "video." + type.split("/")[1], { type }));
-  recorder.start(); k("film").classList.add("rec"); k("shoot").disabled = true; info.textContent = "Enregistrement (30 s maximum)";
-  const mine = recorder; setTimeout(() => mine === recorder && mine.state === "recording" && mine.stop(), 30000);
-}
-function homework() {
-  const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const x = c.getContext("2d"); x.drawImage(img, 0, 0);
-  const data = x.getImageData(0, 0, c.width, c.height), p = data.data;
-  for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11 - 128) * 1.7 + 148;
-  x.putImageData(data, 0, 0); toFile(c);
-}
-function decorate() {
-  const frame = [...document.querySelectorAll("iframe")].find(f => f.contentWindow?.ouvrirFichier);
-  if (!frame) return void (info.textContent = "Éditeur pas encore chargé, réessaie.");
-  const original = file; d.close(); frame.hidden = false;
-  frame.contentWindow.ouvrirFichier(original, (blob, text) => {
-    frame.hidden = true; d.showModal();
-    const caption = document.getElementById("postText"); if (text && !caption.value) caption.value = text;
-    review(blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : original);
-  });
-}
-const actions = {
-  more: () => {},
-  timer: x => { delay = delay === 0 ? 3 : delay === 3 ? 10 : 0; x.textContent = "Minuteur : " + (delay ? delay + " s" : "non"); },
-  torch: () => { torch = !torch; track.applyConstraints({ advanced: [{ torch }] }).catch(() => {}); },
-  flip: () => { facing = facing === "user" ? "environment" : "user"; live(); },
-  eco: () => { eco = !eco; try { localStorage.setItem("ezen-eco", eco ? "1" : "0"); } catch {} live(); },
-  gallery: () => picker.click(), shoot: () => countdown(snap),
-  film: () => recorder?.state === "recording" ? recorder.stop() : countdown(record),
-  text: decorate, homework, retake: live, post: () => send(postInput), story: () => { document.documentElement.classList.remove("xpub"); send(storyInput); }, close: done
-};
-d.onclick = e => { const x = e.target.closest("button"); if (x) actions[x.dataset.k](x); };
-picker.onchange = () => { if (picker.files[0]) review(picker.files[0]); picker.value = ""; };
-d.addEventListener("cancel", e => { e.preventDefault(); done(); });
-// zoom à deux doigts
-const points = new Map(); let gap = 0;
-stage.onpointerdown = e => { points.set(e.pointerId, e); gap = 0; };
-stage.onpointermove = e => {
-  if (!points.has(e.pointerId) || !stream) return;
-  points.set(e.pointerId, e); if (points.size !== 2) return;
-  const [a, c] = [...points.values()], now = Math.hypot(a.clientX - c.clientX, a.clientY - c.clientY);
-  if (gap) {
-    const can = optical ? track.getCapabilities().zoom : { min: 1, max: 4 };
-    zoom = Math.min(can.max, Math.max(can.min, zoom * now / gap));
-    if (optical) track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {}); else mirror();
-  }
-  gap = now;
-};
-stage.onpointerup = stage.onpointercancel = stage.onpointerleave = e => { points.delete(e.pointerId); gap = 0; };
-document.addEventListener("click", e => {
-  if (!e.target.closest?.("#photoTool")) return;
-  e.preventDefault(); e.stopImmediatePropagation(); d.showModal(); live();
-}, true);
-})();
-</script>
-<style id="ezen-v5">
-#feed .post::before{content:attr(data-mark);position:absolute;right:12px;top:58px;z-index:5;font:800 11px sans-serif;color:#fff;opacity:.7;text-shadow:0 1px 4px #000;pointer-events:none}
-html.xflux #feed .post::before{top:70px}
-#feed .post .origin{display:block;color:#ffc15a}
-#feed .post .pfoot{flex-wrap:wrap}
-html.xflux #feed .post .xbar{bottom:390px}
-html body #xcam button{min-width:52px;height:52px;display:grid;place-items:center;border-radius:50% 8px 50% 50%}
-#xcam button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-html body #xcam [data-k=shoot]{width:68px;height:68px;border:3px solid #ffc15a}
-html body #xcam [data-k=film].rec{background:#e0264a}
-#xcam .menu{position:absolute;top:64px;right:10px;z-index:3;flex-direction:column;background:#140533;border-radius:16px;padding:10px;display:flex}
-html body #xcam .menu button{border-radius:12px;height:44px;width:100%}
-html body #xcam [data-k=more]{position:absolute;top:10px;right:10px;z-index:3}
-</style>
-<script>
-(() => {
-const d = document.getElementById("xcam");
-if (!d) return;
-const icons = {
-  shoot: '<path d="M12 3c4 4 7 7 7 11a7 7 0 0 1-14 0c0-4 3-7 7-11z"/><circle cx="12" cy="14" r="3"/>',
-  film: '<rect x="3" y="7" width="12" height="11" rx="4"/><path d="M15 11l6-3v9l-6-3"/>',
-  flip: '<path d="M5 9a7 7 0 0 1 12-3l2 2m0-5v5h-5M19 15a7 7 0 0 1-12 3l-2-2m0 5v-5h5"/>',
-  gallery: '<rect x="7" y="3" width="14" height="14" rx="4"/><path d="M17 21H7a4 4 0 0 1-4-4V7M8 14l4-4 3 3 2-2 3 3"/>',
-  torch: '<path d="M13 2 5 14h6l-1 8 9-13h-6z"/>',
-  more: '<path d="M4 7h16M4 12h16M4 17h10"/>',
-  text: '<path d="M4 19 9 5l5 14M6 14h6M17 5v6M14 8h6"/>',
-  homework: '<path d="M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4"/>',
-  retake: '<path d="M4 4v6h6M5 10a8 8 0 1 1-1 5"/>',
-  post: '<path d="M21 3 3 10l8 3 3 8zM11 13l10-10"/>',
-  story: '<circle cx="12" cy="12" r="9" stroke-dasharray="11 3"/><path d="M12 8v8M8 12h8"/>',
-  close: '<path d="M6 6l12 12M18 6 6 18"/>'
-};
-const names = { shoot: "Photo", film: "Filmer", flip: "Retourner", gallery: "Galerie", torch: "Torche", more: "Options", text: "Texte et emojis", homework: "Mode Devoir", retake: "Reprendre", post: "Publier", story: "En story", close: "Fermer" };
-const menu = document.createElement("div"); menu.className = "menu"; menu.hidden = true;
-menu.append(d.querySelector('[data-k="timer"]'), d.querySelector('[data-k="eco"]'));
-const more = document.createElement("button"); more.type = "button"; more.dataset.k = "more"; more.className = "secondary";
-d.append(more, menu);
-for (const [key, path] of Object.entries(icons)) {
-  const b = d.querySelector(`[data-k="${key}"]`);
-  b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`; b.title = names[key]; b.setAttribute("aria-label", names[key]);
-}
-const old = d.onclick;
-d.onclick = e => {
-  const b = e.target.closest("button");
-  if (b?.dataset.k === "more") return void (menu.hidden = !menu.hidden);
-  if (!b?.closest(".menu")) menu.hidden = true;
-  if (b) old(e);
-};
-const menuStyle = document.createElement("style"); menuStyle.textContent = "#xcam .menu[hidden]{display:none}"; d.append(menuStyle);
-d.addEventListener("close", () => menu.hidden = true);
-})();
-</script>
-<script>document.getElementById("feedMessage")?.addEventListener("click", e => e.currentTarget.textContent = "");</script>
 </body>
 </html>
