@@ -105,7 +105,7 @@ function render(){
   const fan=el('div',null,'fan');['policier','voleur','commissaire'].forEach(k=>fan.append(art(k)));app.append(fan,el('p','Cinq joueurs, cinq rôles secrets. Saurez-vous démasquer le voleur ?','intro'));
   const n=el('input');n.id='pseudo';n.placeholder='Ton pseudo';n.maxLength=18;n.value=pseudo;n.oninput=()=>pseudo=n.value;
   const c=el('input');c.id='code';c.placeholder='Code de la partie';c.maxLength=5;c.value=code;c.oninput=()=>code=c.value;
-  app.append(n,btn('Créer une partie',()=>online(true)),c,btn('Rejoindre',()=>online(false,code),'sec'),btn('Essayer la démo en solo',startDemo,'link'));
+  app.append(n,btn('Créer une partie',()=>online(true)),c,btn('Rejoindre',()=>online(false,code),'sec'));
   if(note)app.append(el('p',note,'card'));
  }else if(S.phase==='lobby'){
   const card=el('div',null,'card');card.append(el('p','Code à partager'),el('h1',code),el('p',S.players.length+' joueur(s) sur 5'));app.append(card);
