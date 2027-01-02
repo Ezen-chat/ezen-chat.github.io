@@ -100,7 +100,7 @@ async function online(create,wanted){
 // ----- affichage -----
 function render(){
  const typing=document.activeElement?.id,draft=document.getElementById('msg')?.value||'';
- const head=el('header');head.append(el('small','EZEN JEUX'),el('h1','Qui est le voleur ?'));app.replaceChildren(head);
+ const head=el('header');head.append(btn('‹ Retour à Ezen',()=>location.href='./','link'),el('small','EZEN JEUX'),el('h1','Qui est le voleur ?'));app.replaceChildren(head);
  if(!S||!S.players.some(p=>p.id===myId)){
   const fan=el('div',null,'fan');['policier','voleur','commissaire'].forEach(k=>fan.append(art(k)));app.append(fan,el('p','Cinq joueurs, cinq rôles secrets. Saurez-vous démasquer le voleur ?','intro'));
   const n=el('input');n.id='pseudo';n.placeholder='Ton pseudo';n.maxLength=18;n.value=pseudo;n.oninput=()=>pseudo=n.value;

@@ -1319,6 +1319,9 @@ html body #storyChoice button{margin:12px 0 0}
       <textarea id="profileBio" rows="3" maxlength="160" placeholder="Parle un peu de toi"></textarea>
       <button type="submit">Enregistrer</button>
     </form>
+    <div class="panel"><h3>Jeux</h3>
+      <button type="button" onclick="location.href='jeu.html?n='+encodeURIComponent(document.getElementById('profileUsername').value)">Qui est le voleur ?</button>
+    </div>
     <div class="panel"><h3>Notifications</h3>
       <small id="pushInfo"></small>
       <button type="button" id="pushButton">Activer les notifications</button>
