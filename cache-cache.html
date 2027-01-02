@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EZEN Cache-cache</title>
+<style>
+body{margin:0;background:#08080c;color:#fff;font:15px system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+h1{margin:4px 0;font-size:24px;text-transform:uppercase}p{margin:4px;color:#c9c6d6;min-height:20px}
+svg{width:100%;max-height:58vh;display:block}
+button{font:700 16px system-ui;color:#fff;background:#d61f2c;border:0;border-radius:14px;padding:12px;width:100%;margin:4px 0}
+.n{fill:#fff2;stroke:#fff;stroke-width:2;stroke-dasharray:4 4;cursor:pointer}
+.n.off{fill:#0008;stroke:#888}.n.me{fill:#12a85acc;stroke-dasharray:none}
+#mute{position:fixed;right:8px;top:8px;width:auto;background:#222;padding:8px 10px}
+#k{transition:transform linear;pointer-events:none}#pops{pointer-events:none}
+input{width:80%}
+.n{fill:#fff0;stroke:none}.n.me{fill:#12a85a55;stroke:#5fe3a1;stroke-width:3}.n.here{fill:#fff3;stroke:#fff;stroke-width:3}
+.lab{font:800 11px system-ui;fill:#fff;stroke:#000a;stroke-width:3px;paint-order:stroke;text-anchor:middle;pointer-events:none}
+#ui .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ui .g button{background:#262033;margin:0}#ui .g button:disabled{opacity:.35}#ui .g .sel{background:#12a85a}
+#noise{min-height:30px;margin:4px 0;font-weight:800;color:#ffd166}.n.bruit{fill:#ffd16666;stroke:#ffd166;stroke-width:3}
+</style></head><body><main>
+<button id="mute" aria-label="Son">🔊</button>
+<h1 id="title"></h1><p id="sub"></p><div id="noise" role="status"></div>
+<svg viewBox="0 40 360 390" id="house"><g id="scene"></g><g id="nums"></g><g id="k" display="none"><ellipse rx="13" ry="6" fill="#0007"/><path d="M-10 0q0-30 10-30t10 30z" fill="#222"/><circle cy="-35" r="9" fill="#f1e6dc"/><text x="14" y="-10" font-size="20">🔪</text></g><g id="pops"></g></svg>
+<div id="ui"></div>
+</main>
+<script>
+// pièces (x, y, largeur, profondeur) et leurs cachettes (nom, x, y, hauteur)
+const R = [
+ ["Salon",70,15,220,185,[["Derrière le canapé",248,115,26],["Derrière le rideau",175,40,0],["Derrière la télé",90,130,30],["Dans la cheminée",265,40,36]]],
+ ["Chambre",12,200,168,170,[["Sous le lit",88,300,22],["Dans l’armoire",140,222,54],["Sous le bureau",45,352,26],["Sous la couette",60,270,26]]],
+ ["Salle à manger",180,200,168,150,[["Sous la table",268,275,26],["Dans le buffet",320,222,34],["Derrière la porte",195,215,0],["Derrière la chaise",214,275,18]]],
+ ["Salle de bain",12,370,88,115,[["Dans la baignoire",39,428,18],["Derrière le lavabo",66,445,16],["Rideau de douche",30,390,40],["Panier à linge",78,390,20]]],
+ ["Buanderie",100,370,80,115,[["Dans la machine",141,462,30],["Dans le placard",140,390,46],["Sous le linge",120,440,20],["Dans un carton",162,440,10]]],
+ ["Cuisine",180,350,168,135,[["Derrière le frigo",322,372,58],["Sous l’évier",260,460,26],["Dans un placard",328,420,26],["Derrière le bar",250,400,0]]]];
+const S = R.flatMap((r, room) => r[5].map(c => [c[0], c[1], c[2], c[3], room]));
+const $ = id => document.getElementById(id), rnd = n => Math.random() * n | 0, k = $("k");
+let done = new Set(), total = 20, players = [], timers = [], clock, mode, busy;
+let audio, muted = false;
+function tone(freq, length, delay = 0, type = "sine", volume = .2, end = freq) {
+  if (muted || !audio) return;
+  const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(end, t + length);
+  g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(.001, t + length);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+}
+const sound = {
+  tick: s => tone(s <= 5 ? 1200 : 700, .06, 0, "square", s <= 5 ? .15 : .06),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, i * .12)),
+  lose: () => [330, 262, 196, 131].forEach((f, i) => tone(f, .3, i * .18, "sawtooth", .12))
+};
+addEventListener("pointerdown", () => { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); }, true);
+$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; if (audio) muted ? audio.suspend() : audio.resume(); };
+const back = () => { const a = document.createElement("a"); a.href = "jeu.html"; a.textContent = "‹ Retour aux jeux"; a.style.cssText = "display:block;padding:12px;color:#c9a95c"; return a; };
+const btn = (t, f) => { const b = document.createElement("button"); b.textContent = t; b.onclick = f; return b; };
+const say = (title, sub, ...x) => { $("title").textContent = title; $("sub").textContent = sub; $("ui").replaceChildren(...x); };
+const NS = "http://www.w3.org/2000/svg";
+const add = (parent, tag, attrs) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); parent.append(e); return e; };
+const P = (x, y, z = 0) => { const f = .82 + .18 * y / 500; return [180 + (x - 180) * f, 50 + y * .75 - z * f]; };
+const face = (points, fill, dark = 0) => {
+  const d = points.map(p => P(...p).join()).join(" ");
+  add($("scene"), "polygon", { points: d, fill }); if (dark) add($("scene"), "polygon", { points: d, fill: "#000", opacity: dark });
+};
+function box([x, y, w, d, h, color]) {
+  const X = x + w, Y = y + d;
+  if (x > 180) face([[x,y,0],[x,Y,0],[x,Y,h],[x,y,h]], color, .3);
+  if (X < 180) face([[X,y,0],[X,Y,0],[X,Y,h],[X,y,h]], color, .3);
+  face([[x,Y,0],[X,Y,0],[X,Y,h],[x,Y,h]], color, .18); face([[x,y,h],[X,y,h],[X,Y,h],[x,Y,h]], color);
+}
+for (const [x,y,w,d,c] of [[70,15,220,185,"#8b6a4c"],[12,200,168,170,"#c9bba8"],[180,200,168,150,"#94714f"],[12,370,88,115,"#b9c4c9"],[100,370,80,115,"#a99c8c"],[180,350,168,135,"#7a5a40"]])
+  face([[x,y],[x+w,y],[x+w,y+d],[x,y+d]], c);
+const W = "#e9e1d4";
+[[70,10,220,7,38],[66,15,7,185,34],[287,15,7,185,34],[12,196,100,7,34],[165,196,25,7,34],[250,196,98,7,34],[8,200,7,285,28],[345,200,7,285,28],[177,200,7,110,28],
+ [12,367,45,6,26],[95,367,40,6,26],[97,405,6,80,26],[177,370,6,115,26],[230,348,118,6,26],[8,482,344,7,14],
+ [80,70,20,100,28,"#3b2a20"],[140,90,60,55,18,"#4a2f22"],[228,70,45,105,20,"#e8dcc6"],[262,70,14,105,36,"#d8c9ae"],[240,18,45,14,36,"#555a66"],
+ [34,245,96,95,16,"#d9c4a0"],[36,250,24,85,25,"#ffffff"],[125,205,42,28,54,"#7a543a"],[22,340,48,25,24,"#5c3b28"],
+ [238,250,62,52,24,"#5c3b28"],[212,262,18,22,18,"#c99"],[308,262,18,22,18,"#c99"],[300,205,42,35,34,"#6b4a33"],
+ [300,355,42,40,58,"#d5dbe0"],[230,452,112,28,26,"#9b9087"],[314,398,28,54,26,"#9b9087"],
+ [22,385,34,85,16,"#eef8fc"],[66,445,26,28,16,"#ffffff"],[108,378,64,22,46,"#6b4a33"],[120,440,42,36,30,"#eeeeee"],[80,30,22,22,26,"#3e8a4a"],[24,212,14,40,40,"#8a3b5c"]]
+  .sort((a, b) => (a[1] + a[3]) - (b[1] + b[3])).forEach(b => box([...b.slice(0, 5), b[5] || W]));
+const at = i => P(S[i][1], S[i][2], S[i][3]);
+const nums = R.map(([name, x, y, w, d], r) => {
+  const points = [[x,y],[x+w,y],[x+w,y+d],[x,y+d]].map(p => P(...p).join()).join(" ");
+  const t = add($("nums"), "polygon", { points, class: "n", "aria-label": name });
+  const [tx, ty] = P(x + w / 2, y + d / 2); add($("nums"), "text", { x: tx, y: ty, class: "lab" }).textContent = name;
+  t.onclick = () => openRoom(r); return t;
+});
+// les choix de cachettes de la pièce touchée
+function openRoom(r) {
+  if (!["hide", "seek"].includes(mode) || busy) return;
+  nums.forEach((n, j) => n.classList.toggle("here", j === r));
+  const grid = document.createElement("div"); grid.className = "g";
+  S.forEach(([name, , , , room], i) => {
+    if (room !== r) return;
+    const b = btn(name, () => tap(i)); b.disabled = mode === "seek" && done.has(i);
+    if (mode === "hide" && players[0].spot === i) b.className = "sel";
+    grid.append(b);
+  });
+  $("ui").replaceChildren(grid);
+}
+// ce que la fouille fait sortir, juste à côté de la cachette
+function pop(i, names) {
+  const [x, y] = at(i), label = !names.length ? "Personne" : "🙀 " + names.slice(0, 3).join(" ") + (names.length > 3 ? " +" + (names.length - 3) : "");
+  const w = label.length * 7.5 + 14, g = add($("pops"), "g", {});
+  const left = Math.min(356 - w, Math.max(4, x - w / 2));
+  add(g, "rect", { x: left, y: y - 44, width: w, height: 24, rx: 12, fill: names.length ? "#fff" : "#333" });
+  add(g, "text", { x: left + w / 2, y: y - 27, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: names.length ? "#c4101c" : "#bbb" }).textContent = label;
+  setTimeout(() => g.remove(), 2500);
+}
+const later = (f, s) => timers.push(setTimeout(f, s * 1000));
+const stop = () => { timers.forEach(clearTimeout); timers = []; clearInterval(clock); };
+const left = () => players.filter(p => !p.killer && !p.found);
+function countdown(seconds, tick, end) {
+  const limit = Date.now() + seconds * 1000; let last = seconds; tick(seconds);
+  clock = setInterval(() => { const s = Math.ceil((limit - Date.now()) / 1000); if (s > 0) { tick(s); if (s !== last) sound.tick(s); last = s; } else { clearInterval(clock); end(); } }, 250);
+}
+let pos = [175, 190];
+function walk(i) { // le tueur marche jusqu'à la cachette, puis fouille
+  const [, x, y] = S[i], time = .5 + Math.hypot(x - pos[0], y - pos[1]) / 160;
+  pos = [x, y]; const [sx, sy] = P(x + 16, y + 10);
+  k.style.transitionDuration = time + "s"; k.style.transform = `translate(${sx}px,${sy}px)`;
+  return time;
+}
+function search(i) {
+  done.add(i);
+  const f = players.filter(p => !p.killer && !p.found && p.spot === i); f.forEach(p => p.found = true); pop(i, f.map(p => p.name));
+  return (f.length ? "Trouvé : " + f.map(p => p.name).join(", ") : "Personne : " + S[i][0]);
+}
+function home() {
+  stop(); mode = ""; heard = -1; $("noise").textContent = ""; $("pops").replaceChildren(); k.setAttribute("display", "none"); nums.forEach(n => n.setAttribute("class", "n")); done.clear();
+  const range = document.createElement("input"); range.type = "range"; range.min = 4; range.max = 20; range.value = total;
+  range.oninput = () => { total = +range.value; $("sub").textContent = total + " joueurs (les autres sont des robots)"; };
+  say("Cache-cache", total + " joueurs (les autres sont des robots)", range, btn("Jouer (rôle au hasard)", () => start(rnd(2) === 0)), back());
+}
+function start(isKiller) {
+  const killer = isKiller ? 0 : 1 + rnd(total - 1);
+  players = Array.from({ length: total }, (_, i) => ({ name: i ? "J" + (i + 1) : "Toi", killer: i === killer, spot: rnd(S.length), found: false }));
+  pos = [180, 190]; k.style.transitionDuration = "0s"; k.style.transform = `translate(${P(180, 190)[0]}px,${P(180, 190)[1]}px)`;
+  if (isKiller) { k.setAttribute("display", "none"); say("Tu es le tueur 🔪", "Les autres se cachent…", btn("Chercher !", seek)); return; }
+  mode = "hide"; players[0].spot = rnd(S.length);
+  done.clear(); busy = false; nums[S[players[0].spot][4]].classList.add("me");
+  k.setAttribute("display", "none"); countdown(10, s => say("Où te cacher ? " + s, "Touche une pièce, puis une cachette. Le tueur est J" + (killer + 1) + "."), watch);
+}
+function seek() {
+  mode = "seek"; busy = false; k.removeAttribute("display"); $("ui").replaceChildren(); $("sub").textContent = "Touche une pièce, puis choisis où fouiller.";
+  countdown(60, s => $("title").textContent = s + " s · " + left().length + " cachés", finish);
+  heard = -1; noise();
+}
+function tap(i) {
+  const r = S[i][4];
+  if (mode === "hide") {
+    players[0].spot = i; nums.forEach((n, j) => n.classList.toggle("me", j === r)); openRoom(r);
+    $("sub").textContent = "Caché : " + S[i][0] + ". Le tueur arrive…"; return;
+  }
+  if (mode !== "seek" || busy || done.has(i)) return;
+  const t = walk(i); $("ui").querySelectorAll("button").forEach(b => b.disabled = true); busy = true;
+  later(() => $("sub").textContent = "Il fouille : " + S[i][0] + "…", t);
+  later(() => { $("sub").textContent = search(i); busy = false; openRoom(r); if (!left().length) { mode = ""; later(finish, 2); } }, t + 2);
+}
+function watch() {
+  mode = "watch"; nums.forEach(n => n.classList.remove("here")); k.removeAttribute("display"); say("", "Ta pièce est en vert. Chut… 🤫");
+  countdown(60, s => $("title").textContent = s + " s · " + left().length + " cachés", finish);
+  const order = S.map((_, i) => i).sort(() => Math.random() - .5);
+  const next = () => {
+    if (!order.length || !left().length) return later(finish, 2);
+    const near = order.findIndex(j => S[j][4] === heard); heard = -1;
+    const i = order.splice(Math.max(0, near), 1)[0], t = walk(i);
+    later(() => { $("sub").textContent = search(i) + (players[0].found ? " — tu as été trouvé !" : ""); next(); }, t + 2);
+  };
+  noise(); next();
+}
+// indices : de temps en temps, « du bruit » dans une pièce (vrai environ 3 fois sur 4)
+let heard = -1;
+function noise() {
+  later(() => {
+    if (!["seek", "watch"].includes(mode) || !left().length) return;
+    const hidden = left(), real = Math.random() < .75;
+    heard = real ? S[hidden[rnd(hidden.length)].spot][4] : rnd(R.length);
+    const what = ["Du bruit", "Un craquement", "Un éternuement", "Des chuchotements"][rnd(4)];
+    $("noise").textContent = "👂 " + what + " : " + R[heard][0] + "…";
+    nums[heard].classList.add("bruit");
+    const room = heard;
+    later(() => { nums[room].classList.remove("bruit"); $("noise").textContent = ""; }, 3.5);
+    noise();
+  }, 6 + rnd(4));
+}
+function finish() {
+  stop(); mode = ""; $("noise").textContent = ""; nums.forEach(n => n.classList.remove("bruit"));
+  const rest = left(), me = players[0];
+  (me.killer ? !rest.length : !me.found) ? sound.win() : sound.lose();
+  say(!rest.length ? "Le tueur gagne 🔪" : !me.killer && me.found ? "Tu as été trouvé 👀" : !me.killer ? "Tu as survécu 🎉" : "Les cachés gagnent 🎉",
+    rest.length ? "Survivants : " + rest.map(p => p.name).join(", ") : "Tout le monde a été trouvé.", btn("Rejouer", home));
+}
+home();
+</script></body></html>
