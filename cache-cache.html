@@ -16,6 +16,7 @@ input{width:80%}
 .lab{font:800 11px system-ui;fill:#fff;stroke:#000a;stroke-width:3px;paint-order:stroke;text-anchor:middle;pointer-events:none}
 #ui .g{display:grid;grid-template-columns:1fr 1fr;gap:6px}#ui .g button{background:#262033;margin:0}#ui .g button:disabled{opacity:.35}#ui .g .sel{background:#12a85a}
 #noise{min-height:30px;margin:4px 0;font-weight:800;color:#ffd166}.n.bruit{fill:#ffd16666;stroke:#ffd166;stroke-width:3}
+input.txt{box-sizing:border-box;width:100%;font:16px system-ui;padding:12px;margin:4px 0;border-radius:12px;border:1px solid #555;background:#17151f;color:#fff}
 </style></head><body><main>
 <button id="mute" aria-label="Son">🔊</button>
 <h1 id="title"></h1><p id="sub"></p><div id="noise" role="status"></div>
@@ -128,7 +129,7 @@ function home() {
   stop(); mode = ""; heard = -1; $("noise").textContent = ""; $("pops").replaceChildren(); k.setAttribute("display", "none"); nums.forEach(n => n.setAttribute("class", "n")); done.clear();
   const range = document.createElement("input"); range.type = "range"; range.min = 4; range.max = 20; range.value = total;
   range.oninput = () => { total = +range.value; $("sub").textContent = total + " joueurs (les autres sont des robots)"; };
-  say("Cache-cache", total + " joueurs (les autres sont des robots)", range, btn("Jouer (rôle au hasard)", () => start(rnd(2) === 0)), back());
+  say("Cache-cache", total + " joueurs (les autres sont des robots)", range, btn("Jouer contre des robots", () => start(rnd(2) === 0)), btn("👥 Jouer avec des amis", friends), back());
 }
 function start(isKiller) {
   const killer = isKiller ? 0 : 1 + rnd(total - 1);
@@ -145,6 +146,7 @@ function seek() {
   heard = -1; noise();
 }
 function tap(i) {
+  if (net) return netTap(i);
   const r = S[i][4];
   if (mode === "hide") {
     players[0].spot = i; nums.forEach((n, j) => n.classList.toggle("me", j === r)); openRoom(r);
@@ -188,6 +190,150 @@ function finish() {
   (me.killer ? !rest.length : !me.found) ? sound.win() : sound.lose();
   say(!rest.length ? "Le tueur gagne 🔪" : !me.killer && me.found ? "Tu as été trouvé 👀" : !me.killer ? "Tu as survécu 🎉" : "Les cachés gagnent 🎉",
     rest.length ? "Survivants : " + rest.map(p => p.name).join(", ") : "Tout le monde a été trouvé.", btn("Rejouer", home));
+}
+// ----- parties en ligne : le créateur de la partie arbitre, les autres envoient leurs choix -----
+let net = null;
+const me = crypto.getRandomValues(new Uint32Array(2)).join("-");
+const field = (hint, max) => { const i = document.createElement("input"); i.className = "txt"; i.placeholder = hint; i.maxLength = max; i.setAttribute("aria-label", hint); return i; };
+const leave = () => { net?.client.removeChannel(net.channel); net = null; home(); };
+const quit = () => btn("Quitter la partie", leave);
+function friends() {
+  const name = field("Ton pseudo", 12), code = field("Code de la partie", 5);
+  say("Avec des amis", "Crée une partie ou tape un code.", name, btn("Créer une partie", () => connect(true, name.value, "")), code, btn("Rejoindre", () => connect(false, name.value, code.value)), btn("‹ Retour", home));
+}
+async function connect(host, name, code) {
+  name = name.trim(); code = code.trim().toUpperCase();
+  if (!name || (!host && code.length !== 5)) return void ($("sub").textContent = !name ? "Écris ton pseudo." : "Le code a 5 caractères.");
+  say("Connexion…", "", btn("Annuler", leave));
+  try {
+    if (!window.supabase) await new Promise((ok, ko) => { const e = document.createElement("script"); e.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; e.onload = ok; e.onerror = ko; document.head.append(e); });
+    if (host) code = Array.from(crypto.getRandomValues(new Uint8Array(5)), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
+    const client = window.supabase.createClient("https://brwnqtirvaivluagktph.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd25xdGlydmFpdmx1YWdrdHBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjEzMjcsImV4cCI6MjExMzUzNzMyN30.PZvKDBrYPXVigJlOv7wjegl8brt96IRKXNm8aIa0dVs", { auth: { persistSession: false, autoRefreshToken: false, storageKey: "ezen-cache" } });
+    const channel = client.channel("jeu-cache-" + code, { config: { presence: { key: me } } });
+    const n = net = { client, channel, host, code, name, joined: false, playing: false, list: host ? [{ id: me, name }] : [] };
+    channel.on("broadcast", { event: "m" }, ({ payload }) => { if (net !== n) return; host ? referee(payload) : show(payload); })
+      .on("presence", { event: "leave" }, ({ key }) => { if (net === n) gone(key); })
+      .subscribe(status => {
+        if (net !== n) return;
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") return say("Oups", "Connexion impossible.", btn("Retour", leave));
+        if (status !== "SUBSCRIBED") return;
+        channel.track({});
+        if (host) return lobby();
+        let tries = 0;
+        const knock = () => {
+          if (net !== n || n.joined) return;
+          if (++tries > 6) return say("Oups", "Partie introuvable, complète ou déjà commencée.", btn("Retour", leave));
+          post({ t: "join", id: me, name }); setTimeout(knock, 1500);
+        };
+        knock();
+      });
+  } catch { say("Oups", "Connexion impossible. Vérifie ton réseau.", btn("Retour", leave)); }
+}
+const post = payload => net.channel.send({ type: "broadcast", event: "m", payload });
+const tell = m => { post(m); show(m); };   // le créateur : envoie à tous et applique chez lui
+const lobby = () => tell({ t: "lobby", list: net.list });
+function gone(id) {
+  if (!net.host) { if (net.joined && id === net.hostId) say("Partie finie", "Le créateur est parti.", btn("Retour", leave)); return; }
+  const i = net.list.findIndex(p => p.id === id); if (i < 0) return;
+  net.list.splice(i, 1);
+  if (!net.playing) return lobby();
+  const g = net.game, p = g.players.find(x => x.id === id);
+  if (id === g.killer) end("Le tueur est parti.");
+  else if (p) { p.found = true; tell({ t: "out", id }); if (!g.players.some(x => x.id !== g.killer && !x.found)) end(); }
+}
+function deal() {
+  if (net.list.length < 2) return;
+  stop(); net.playing = true;
+  const killer = net.list[rnd(net.list.length)].id;
+  net.game = { killer, phase: "hide", busy: false, heard: -1, players: net.list.map(p => ({ ...p, spot: rnd(S.length), found: false })) };
+  tell({ t: "hide", killer, list: net.list, host: me });
+  later(() => { net.game.phase = "seek"; tell({ t: "seek" }); later(end, 60); hint(); }, 15);
+}
+function hint() {
+  later(() => {
+    const g = net.game, hidden = g.players.filter(p => p.id !== g.killer && !p.found);
+    if (g.phase !== "seek" || !hidden.length) return;
+    const room = Math.random() < .75 ? S[hidden[rnd(hidden.length)].spot][4] : rnd(R.length);
+    tell({ t: "noise", room, text: "👂 " + ["Du bruit", "Un craquement", "Un éternuement", "Des chuchotements"][rnd(4)] + " : " + R[room][0] + "…" });
+    hint();
+  }, 6 + rnd(4));
+}
+function referee(m) {
+  const g = net.game;
+  if (m.t === "join" && !net.playing) {
+    if (!net.list.some(p => p.id === m.id)) { if (net.list.length >= 20) return; net.list.push({ id: String(m.id), name: String(m.name).slice(0, 12) }); }
+    return lobby();
+  }
+  if (!g || !net.playing || !S[m.spot]) return;
+  if (m.t === "pick" && g.phase === "hide") { const p = g.players.find(x => x.id === m.id); if (p) p.spot = m.spot; }
+  if (m.t === "search" && g.phase === "seek" && m.id === g.killer && !g.busy) {
+    g.busy = true; tell({ t: "walk", spot: m.spot });
+    later(() => {
+      const found = g.players.filter(p => p.id !== g.killer && !p.found && p.spot === m.spot);
+      found.forEach(p => p.found = true); g.busy = false;
+      tell({ t: "found", spot: m.spot, ids: found.map(p => p.id) });
+      if (!g.players.some(p => p.id !== g.killer && !p.found)) { g.phase = "over"; later(end, 2); }
+    }, 3);
+  }
+}
+function end(reason) {
+  const g = net.game; stop(); g.phase = "over"; net.playing = false;
+  tell({ t: "end", reason: typeof reason === "string" ? reason : "", survivors: g.players.filter(p => p.id !== g.killer && !p.found).map(p => p.id) });
+}
+function netTap(i) {
+  if (mode === "hide") { players[0].spot = i; nums.forEach((n, j) => n.classList.toggle("me", j === S[i][4])); openRoom(S[i][4]); $("sub").textContent = "Caché : " + S[i][0]; }
+  else if (mode !== "seek" || busy || done.has(i)) return;
+  else { busy = true; $("ui").querySelectorAll(".g button").forEach(b => b.disabled = true); }
+  const m = { t: mode === "hide" ? "pick" : "search", id: me, spot: i };
+  net.host ? referee(m) : post(m);
+}
+// ce que chacun voit à son écran
+function show(m) {
+  if (m.t === "lobby") {
+    if (!m.list.some(p => p.id === me)) return;
+    net.joined = true; net.hostId = m.list[0].id; stop(); mode = "";
+    const names = m.list.map(p => p.name).join(", ");
+    const go = btn("Commencer", deal); go.disabled = m.list.length < 2;
+    say("Code : " + net.code, m.list.length + "/20 : " + names, ...(net.host ? [go, quit()] : [quit()]));
+    return;
+  }
+  if (!net.joined) return;
+  const title = s => $("title").textContent = s;
+  const count = () => countdown(60, s => title(s + " s · " + left().length + " cachés"), () => {});
+  if (m.t === "hide") {
+    const mine = m.list.find(p => p.id === me); if (!mine) return;
+    stop(); done.clear(); busy = false; net.hostId = m.host;
+    $("pops").replaceChildren(); $("noise").textContent = ""; nums.forEach(n => n.setAttribute("class", "n"));
+    players = [mine, ...m.list.filter(p => p !== mine)].map(p => ({ ...p, killer: p.id === m.killer, spot: -1, found: false }));
+    pos = [180, 190]; k.setAttribute("display", "none"); k.style.transitionDuration = "0s"; k.style.transform = `translate(${P(180, 190)[0]}px,${P(180, 190)[1]}px)`;
+    const killerName = m.list.find(p => p.id === m.killer).name;
+    mode = players[0].killer ? "" : "hide";
+    say("", players[0].killer ? "Tu es le tueur 🔪 Les autres se cachent…" : "Le tueur est " + killerName + ". Touche une pièce, puis une cachette.");
+    countdown(15, s => title((players[0].killer ? "Attends " : "Cache-toi ") + s), () => {});
+  } else if (m.t === "seek") {
+    clearInterval(clock); mode = players[0].killer ? "seek" : "watch"; k.removeAttribute("display");
+    nums.forEach(n => n.classList.remove("here")); $("ui").replaceChildren(quit());
+    $("sub").textContent = players[0].killer ? "Touche une pièce, puis choisis où fouiller." : "Chut… 🤫"; count();
+  } else if (m.t === "walk") {
+    walk(m.spot); $("sub").textContent = "Fouille : " + S[m.spot][0] + "…";
+  } else if (m.t === "found") {
+    const found = players.filter(p => m.ids.includes(p.id)); found.forEach(p => p.found = true);
+    done.add(m.spot); pop(m.spot, found.map(p => p.name)); busy = false;
+    $("sub").textContent = players[0].found ? "Tu as été trouvé 👀" : found.length ? "Trouvé : " + found.map(p => p.name).join(", ") : "Personne : " + S[m.spot][0];
+    if (mode === "seek") openRoom(S[m.spot][4]);
+  } else if (m.t === "out") {
+    players.filter(p => p.id === m.id).forEach(p => p.found = true);
+  } else if (m.t === "noise") {
+    $("noise").textContent = m.text; nums[m.room].classList.add("bruit");
+    later(() => { nums[m.room].classList.remove("bruit"); $("noise").textContent = ""; }, 3.5);
+  } else if (m.t === "end") {
+    stop(); mode = ""; $("noise").textContent = ""; nums.forEach(n => n.classList.remove("bruit"));
+    const alive = players.filter(p => m.survivors.includes(p.id)), iWin = players[0].killer ? !alive.length : alive.includes(players[0]);
+    iWin ? sound.win() : sound.lose();
+    const again = btn("Rejouer", lobby);
+    say(m.reason || (!alive.length ? "Le tueur gagne 🔪" : iWin ? "Tu as survécu 🎉" : players[0].killer ? "Les cachés gagnent" : "Tu as été trouvé 👀"),
+      alive.length ? "Survivants : " + alive.map(p => p.name).join(", ") : "Tout le monde a été trouvé.", ...(net.host ? [again, quit()] : [quit()]));
+  }
 }
 home();
 </script></body></html>
