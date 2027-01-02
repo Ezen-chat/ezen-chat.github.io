@@ -1568,11 +1568,6 @@ html body #storyChoice button{margin:12px 0 0}
     <div id="onceBody"></div>
   </div>
 
-  <div id="publicStories" hidden>
-    <header><button type="button" id="publicBack" aria-label="Retour">‹</button><h2>Stories publiques</h2></header>
-    <div id="publicList"></div>
-  </div>
-
   <div id="viewer" hidden>
     <div id="viewerBg"></div>
     <div id="storyProgress"></div>
@@ -3177,7 +3172,7 @@ Object.entries(links).forEach(([id, page]) => {
   function rememberStory(id) {
     const seen = seenStories().add(String(id));
     try { localStorage.setItem(seenKey(), JSON.stringify([...seen].slice(-500))); } catch {}
-    document.querySelectorAll("#storyRow button[data-stories], #publicList button").forEach(markSeen);
+    document.querySelectorAll("#storyRow button[data-stories]").forEach(markSeen);
   }
 
   async function loadStories() {
@@ -3222,7 +3217,7 @@ Object.entries(links).forEach(([id, page]) => {
     const hub = circle("Stories", globe, openPublic);
     hub.classList.add("in-chats", "hub");
     items.push(hub);
-    const mine = [], friends = [], publics = [];
+    const mine = [], friends = [], publics = [];   // publics : une suite par personne
     const storyItem = (theirs, person, label, friendly) => {
       const avatar = document.createElement("span");
       avatar.className = "avatar";
@@ -3261,33 +3256,46 @@ Object.entries(links).forEach(([id, page]) => {
         (own ? mine : friends).push(item);
       }
 
-      // page des stories publiques
+      // lecture directe des stories publiques
       const open = all.filter(x => x.visibility === "public");
       if (open.length) {
-        const item = storyItem(open, person, label, friendly);
-        const when = document.createElement("small");
-        when.textContent = new Date(open[open.length - 1].created_at)
-          .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-        item.append(when);
-        item.dataset.at = Date.parse(open[open.length - 1].created_at);
-        markSeen(item);
-        publics.push(item);
+        const owner = { person, label, friendly };
+        publics.push(open.map(x => ({ ...x, owner })));
       }
     });
     items.push(...mine, ...friends);
-    const ids = publics.map(x => x.dataset.stories).join(",");
+    publics.sort((a, b) => Date.parse(b[b.length - 1].created_at) - Date.parse(a[a.length - 1].created_at));
+    publicQueue = publics.flat();
+    const ids = publicQueue.map(x => x.id).join(",");
     if (ids) { hub.dataset.stories = ids; markSeen(hub); } else hub.classList.add("seen");
-    publics.sort((a, b) => Number(b.dataset.at) - Number(a.dataset.at));
-    if (publics.length) $("publicList").replaceChildren(...publics);
-    else $("publicList").textContent = "Aucune story publique pour le moment.";
     $("storyRow").replaceChildren(...items);
   }
 
+  let publicQueue = [], barStart = 0;
   function openPublic() {
-    $("publicStories").hidden = false;
-    loadStories();
+    if (!publicQueue.length) return showMessage("membersMessage", "Aucune story publique pour le moment.");
+    const seen = seenStories();
+    const first = publicQueue.findIndex(x => !seen.has(String(x.id)));
+    const { person, label, friendly } = publicQueue[0].owner;
+    openStories(publicQueue, person, label, friendly);
+    if (first > 0) { position = first; showStory(); }
   }
-  $("publicBack").onclick = () => $("publicStories").hidden = true;
+  // en lecture publique, l'en-tête et les barres suivent la personne affichée
+  function showOwner(story) {
+    const { person, label, friendly } = story.owner;
+    author = { id: person.id, label };
+    setAvatar($("viewerAvatar"), person);
+    $("viewerDelete").hidden = person.id !== me.id;
+    $("storyReply").hidden = person.id === me.id || !friendly;
+    $("viewsList").hidden = $("viewerViews").hidden = true;
+    const theirs = queue.filter(x => x.owner.person.id === person.id);
+    barStart = queue.indexOf(theirs[0]);
+    $("storyProgress").replaceChildren(...theirs.map(() => {
+      const part = document.createElement("i");
+      part.append(document.createElement("b"));
+      return part;
+    }));
+  }
 
   // toucher la miniature d'une réponse rouvre la story, tant qu'elle existe
   async function reopenStory(id) {
@@ -3383,7 +3391,7 @@ Object.entries(links).forEach(([id, page]) => {
   }
 
   function fill(part) {
-    const bar = $("storyProgress").children[position];
+    const bar = $("storyProgress").children[position - barStart];
     if (bar) bar.firstElementChild.style.width = Math.min(100, part * 100) + "%";
   }
 
@@ -3408,8 +3416,9 @@ Object.entries(links).forEach(([id, page]) => {
     stopMedia();
     const story = queue[position];
     if (!story) return closeStory();
+    if (story.owner) showOwner(story); else barStart = 0;
     [...$("storyProgress").children].forEach((bar, i) =>
-      bar.firstElementChild.style.width = i < position ? "100%" : "0");
+      bar.firstElementChild.style.width = i < position - barStart ? "100%" : "0");
     const when = document.createElement("small");
     when.textContent = day(story.created_at) + " à " + hour(story.created_at) +
       (story.visibility === "public" ? " · Public" : " · Amis");
@@ -3484,16 +3493,21 @@ Object.entries(links).forEach(([id, page]) => {
     media.draggable = false;
     media.oncontextmenu = (event) => event.preventDefault();
     media.onpointerdown = (event) => {
-      press = { time: Date.now(), y: event.clientY, typing: document.activeElement === $("storyReplyInput") };
+      press = { time: Date.now(), x: event.clientX, y: event.clientY, typing: document.activeElement === $("storyReplyInput") };
       setPause(true);
     };
     media.onpointercancel = () => { press = null; setPause(false); };
     media.onpointerup = (event) => {
       if (!press) return;
       if (press.typing) { press = null; return $("storyReplyInput").blur(); }
-      const held = Date.now() - press.time, down = event.clientY - press.y;
+      const held = Date.now() - press.time, down = event.clientY - press.y, side = event.clientX - press.x;
       press = null;
       setPause(false);
+      if (Math.abs(side) > 50 && Math.abs(side) > Math.abs(down)) {
+        if (side < 0) return nextStory();
+        position = Math.max(0, position - 1);
+        return showStory();
+      }
       if (down > 80) return closeStory();
       if (held > 300 || Math.abs(down) > 20) return;
       if (!$("viewsList").hidden) { $("viewsList").hidden = true; return; }
@@ -5213,7 +5227,9 @@ Object.entries(links).forEach(([id, page]) => {
       const sealed = await E2E.sealFile(chat.id, blob, type, content);
       if (sealed) ({ blob: file, content } = sealed);
     }
-    const up = await client.storage.from("chat").upload(path, file, { contentType: type });
+    // les documents vont sur Supabase : le serveur Cloudflare n'accepte que les médias
+    const up = await (column === "file_path" ? rawStorage : client.storage).from("chat")
+      .upload(path, file, { contentType: type });
     if (up.error) throw up.error;
     const { data, error } = await client.from("messages")
       .insert({ ...target(chat), content, [column]: path, ...extra,
@@ -6447,8 +6463,7 @@ Object.entries(links).forEach(([id, page]) => {
     stopRecording(false);
     closeStory();
     $("storyRow").replaceChildren();
-    $("publicList").replaceChildren();
-    $("publicStories").hidden = true;
+    publicQueue = [];
     $("postList").replaceChildren();
     closeProfile();
     openedPosts.clear();
@@ -7197,19 +7212,6 @@ html body #members #storyRow{overflow-x:auto}
 html body #members[data-tab=chats] #storyRow button{flex:none}
 html body #members #storyRow button.hub .avatar{display:flex;align-items:center;justify-content:center;background:#2a1670;color:#fff}
 html body #members #storyRow button.hub .avatar svg{position:relative;z-index:1}
-#publicStories{position:fixed;inset:0;z-index:15;max-width:480px;margin:auto;overflow-y:auto;background:radial-gradient(120% 70% at 100% 0,#5a14a8 0,transparent 60%),var(--encre);color:var(--papier);padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
-#publicStories[hidden]{display:none}
-#publicStories header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-#publicStories h2{margin:0;font-size:22px}
-html body #publicBack{width:44px;height:44px;flex:none;margin:0;padding:0;border-radius:50%;font-size:26px}
-#publicList{display:flex;flex-direction:column;gap:6px;color:var(--gris)}
-html body #publicList button{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:10px 6px;background:none;color:var(--papier);text-align:left}
-html body #publicList .avatar{display:flex;flex:none;align-items:center;justify-content:center;width:58px;height:58px;border-radius:36%;outline:3px solid var(--violet);outline-offset:2px;color:#fff;font-size:22px}
-#publicList .avatar img{width:100%;height:100%;object-fit:cover}
-html body #publicList button.seen .avatar{outline-color:transparent}
-#publicList .nom{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#publicList small{color:var(--gris);font-weight:400}
-html body:has(#publicStories:not([hidden])) nav#nav{display:none}
 </style>
 <style>
 /* EZEN : partage de fichiers */
