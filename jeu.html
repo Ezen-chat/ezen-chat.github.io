@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Qui est le voleur ? · EZEN</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Avenir Next",system-ui,-apple-system,sans-serif}
+body{min-height:100vh;background:#0a0912 radial-gradient(90% 45% at 50% 0,#2a1a55,transparent 70%) no-repeat;color:#f4f1ea}
+main{max-width:430px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px 36px}
+header{text-align:center}header small,.card small{letter-spacing:.24em;font-size:11px;color:#c9a95c}
+h1{font:600 28px/1.2 Georgia,"Times New Roman",serif;margin:6px 0}h2{font-size:11px;letter-spacing:.2em;color:#8f89a8;margin:24px 0 10px}
+p{color:#b7b2c9;line-height:1.5;font-size:15px}.intro{text-align:center;margin:6px 12px 12px}
+input{width:100%;padding:15px 16px;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0a;color:#fff;font-size:16px;margin-top:12px;outline:0}
+input:focus{border-color:#c9a95c}
+button{width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(180deg,#f3d78e,#c29a45);color:#1b1305;font-size:16px;font-weight:700;margin-top:12px;box-shadow:0 8px 22px #0008,inset 0 1px #fff8}
+button.sec{background:#ffffff0d;color:#f4f1ea;border:1px solid #ffffff22;box-shadow:none}
+button.link{background:none;box-shadow:none;color:#c9a95c;font-weight:500}button:disabled{opacity:.35}
+.card{background:linear-gradient(180deg,#1c1930,#121020);border:1px solid #ffffff14;border-radius:20px;padding:20px;margin-top:14px;text-align:center}
+.role{border-color:#c9a95c66;box-shadow:0 20px 45px #000a,inset 0 0 0 5px #121020,inset 0 0 0 6px #c9a95c33;padding:26px 20px;animation:flip .6s ease}
+@keyframes flip{from{transform:rotateY(70deg);opacity:0}}
+.role.voleur{background:linear-gradient(180deg,#2b1520,#100a10)}
+.art svg{display:block;width:100%;height:100%;filter:drop-shadow(0 10px 14px #0009)}
+.art{width:150px;height:150px;margin:14px auto}.art.mini{width:42px;height:42px;margin:0;flex:none}.art.seal{width:84px;height:84px;margin:0 auto 10px}
+.fan{display:flex;justify-content:center;align-items:center;margin:18px 0 6px}.fan .art{width:96px;height:96px;margin:0}.fan .art:nth-child(2){width:138px;height:138px}
+.duo{display:flex;gap:10px;margin-top:14px}.duo>div{flex:1;min-width:0;display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff12}
+.duo span{min-width:0}.duo small{display:block;font-size:11px;color:#8f89a8}.duo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid #ffffff12}
+.row b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.row small{color:#8f89a8;font-size:13px}.row strong{color:#f3d78e}
+#msgs{max-height:150px;overflow-y:auto;font-size:14px;color:#d5d1e3}#msgs div{padding:4px 0}
+.line{display:flex;gap:8px;margin-top:10px}.line input{margin:0;min-width:0}.line button{width:auto;margin:0}
+</style></head><body><main id="app"></main>
+<script>
+const ART={"commissaire": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><linearGradient id=\"or\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#fff3c4\"/><stop offset=\"0.25\" stop-color=\"#d4a53c\"/><stop offset=\"0.50\" stop-color=\"#8a5d12\"/><stop offset=\"0.75\" stop-color=\"#f1cd6a\"/><stop offset=\"1.00\" stop-color=\"#7a4f0c\"/></linearGradient><linearGradient id=\"bl\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#31477f\"/><stop offset=\"1.00\" stop-color=\"#0c1433\"/></linearGradient></defs><polygon points=\"100.0,8.0 114.4,27.4 135.2,15.0 141.1,38.5 165.1,34.9 161.5,58.9 185.0,64.8 172.6,85.6 192.0,100.0 172.6,114.4 185.0,135.2 161.5,141.1 165.1,165.1 141.1,161.5 135.2,185.0 114.4,172.6 100.0,192.0 85.6,172.6 64.8,185.0 58.9,161.5 34.9,165.1 38.5,141.1 15.0,135.2 27.4,114.4 8.0,100.0 27.4,85.6 15.0,64.8 38.5,58.9 34.9,34.9 58.9,38.5 64.8,15.0 85.6,27.4\" fill=\"url(#or)\"/><circle cx=\"100\" cy=\"100\" r=\"64\" fill=\"url(#or)\" stroke=\"#6d470b\" stroke-width=\"2\"/><circle cx=\"100\" cy=\"100\" r=\"50\" fill=\"url(#bl)\" stroke=\"#f6dc8a\" stroke-width=\"3\"/><polygon points=\"100.0,62.0 109.4,87.1 136.1,88.3 115.2,104.9 122.3,130.7 100.0,116.0 77.7,130.7 84.8,104.9 63.9,88.3 90.6,87.1\" fill=\"url(#or)\" stroke=\"#6d470b\"/></svg>", "policier": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><linearGradient id=\"ar\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#ffffff\"/><stop offset=\"0.25\" stop-color=\"#aeb8c8\"/><stop offset=\"0.50\" stop-color=\"#5b6678\"/><stop offset=\"0.75\" stop-color=\"#dfe6f1\"/><stop offset=\"1.00\" stop-color=\"#4a5466\"/></linearGradient><linearGradient id=\"bl2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#2a3f73\"/><stop offset=\"1.00\" stop-color=\"#0b1330\"/></linearGradient></defs><path d=\"M100 10C125 28 150 32 174 30C178 100 160 160 100 192C40 160 22 100 26 30C50 32 75 28 100 10Z\" fill=\"url(#ar)\" stroke=\"#3d4658\" stroke-width=\"2\"/><path d=\"M100 28C120 41 139 45 157 45C158 100 144 146 100 172C56 146 42 100 43 45C61 45 80 41 100 28Z\" fill=\"url(#bl2)\" stroke=\"#fff\" stroke-opacity=\".5\"/><polygon points=\"100.0,56.0 108.2,72.9 126.6,68.8 118.5,85.8 133.1,97.6 114.9,101.8 114.8,120.6 100.0,109.0 85.2,120.6 85.1,101.8 66.9,97.6 81.5,85.8 73.4,68.8 91.8,72.9\" fill=\"url(#ar)\" stroke=\"#3d4658\"/><rect x=\"58\" y=\"126\" width=\"84\" height=\"22\" rx=\"4\" fill=\"url(#ar)\"/><text x=\"100\" y=\"142\" text-anchor=\"middle\" font-family=\"Arial\" font-size=\"15\" font-weight=\"900\" letter-spacing=\"3\" fill=\"#121a36\">POLICE</text></svg>", "voleur": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><radialGradient id=\"ca\" cx=\".38\" cy=\".3\" r=\".8\"><stop offset=\"0.00\" stop-color=\"#4a4a57\"/><stop offset=\"0.50\" stop-color=\"#17171f\"/><stop offset=\"1.00\" stop-color=\"#050508\"/></radialGradient><linearGradient id=\"pe\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#e0ac83\"/><stop offset=\"1.00\" stop-color=\"#9b6442\"/></linearGradient><linearGradient id=\"ve\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#2c2c38\"/><stop offset=\"1.00\" stop-color=\"#09090d\"/></linearGradient></defs><path d=\"M22 196C28 160 62 148 100 148S172 160 178 196Z\" fill=\"url(#ve)\"/><path d=\"M100 14C58 14 44 50 46 92C48 134 70 168 100 168S152 134 154 92C156 50 142 14 100 14Z\" fill=\"url(#ca)\"/><path d=\"M58 80C70 66 90 70 100 76C110 70 130 66 142 80C140 102 122 106 100 96C78 106 60 102 58 80Z\" fill=\"url(#pe)\"/><g fill=\"#f4efe9\"><path d=\"M68 85Q79 75 91 86Q79 93 68 85Z\"/><path d=\"M109 86Q121 75 132 85Q121 93 109 86Z\"/></g><circle cx=\"81\" cy=\"84\" r=\"4.5\" fill=\"#20130c\"/><circle cx=\"119\" cy=\"84\" r=\"4.5\" fill=\"#20130c\"/><path d=\"M84 132Q100 126 116 132Q100 142 84 132Z\" fill=\"#8a4f45\"/><path d=\"M64 44Q80 24 108 23\" stroke=\"#fff\" stroke-opacity=\".14\" stroke-width=\"6\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "passant": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><linearGradient id=\"mo\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#8b7358\"/><stop offset=\"1.00\" stop-color=\"#4a3a2a\"/></linearGradient><linearGradient id=\"ch\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#5c5c6a\"/><stop offset=\"1.00\" stop-color=\"#1d1d26\"/></linearGradient><linearGradient id=\"pe2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#c98f65\"/><stop offset=\"1.00\" stop-color=\"#7d4a2c\"/></linearGradient></defs><path d=\"M24 196C30 146 60 128 100 128S170 146 176 196Z\" fill=\"url(#mo)\"/><path d=\"M78 130L100 176L122 130Z\" fill=\"#e9e4da\"/><path d=\"M95 138h10l5 38-10 12-10-12Z\" fill=\"#5a2330\"/><ellipse cx=\"100\" cy=\"92\" rx=\"34\" ry=\"42\" fill=\"url(#pe2)\"/><path d=\"M62 66C64 26 82 20 100 30C118 20 136 26 138 66Z\" fill=\"url(#ch)\"/><ellipse cx=\"100\" cy=\"66\" rx=\"66\" ry=\"11\" fill=\"url(#ch)\"/><rect x=\"63\" y=\"51\" width=\"74\" height=\"9\" fill=\"#101016\"/><g fill=\"#22140c\"><circle cx=\"87\" cy=\"90\" r=\"3.5\"/><circle cx=\"113\" cy=\"90\" r=\"3.5\"/></g><path d=\"M88 113Q100 119 112 113\" stroke=\"#5a2d1c\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "petit": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><linearGradient id=\"pu\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#4f7fd0\"/><stop offset=\"1.00\" stop-color=\"#1f3a73\"/></linearGradient><linearGradient id=\"ca2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#e0574b\"/><stop offset=\"1.00\" stop-color=\"#8e231f\"/></linearGradient><linearGradient id=\"pe3\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#b97a50\"/><stop offset=\"1.00\" stop-color=\"#6f3f24\"/></linearGradient></defs><path d=\"M44 196C48 160 70 146 100 146S152 160 156 196Z\" fill=\"url(#pu)\"/><path d=\"M80 148Q100 170 120 148\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".7\" stroke-width=\"7\"/><circle cx=\"58\" cy=\"106\" r=\"10\" fill=\"url(#pe3)\"/><circle cx=\"142\" cy=\"106\" r=\"10\" fill=\"url(#pe3)\"/><ellipse cx=\"100\" cy=\"102\" rx=\"43\" ry=\"45\" fill=\"url(#pe3)\"/><path d=\"M55 82C55 34 145 34 145 82C118 70 82 70 55 82Z\" fill=\"url(#ca2)\"/><path d=\"M56 80C84 68 126 68 166 84C136 92 96 86 56 80Z\" fill=\"#a82d27\"/><circle cx=\"100\" cy=\"46\" r=\"5\" fill=\"#8e231f\"/><g fill=\"#1c0f08\"><circle cx=\"84\" cy=\"106\" r=\"5.5\"/><circle cx=\"116\" cy=\"106\" r=\"5.5\"/></g><g fill=\"#fff\"><circle cx=\"86\" cy=\"104\" r=\"1.8\"/><circle cx=\"118\" cy=\"104\" r=\"1.8\"/></g><path d=\"M87 126Q100 137 113 126\" stroke=\"#4d2212\" stroke-width=\"3.5\" fill=\"none\" stroke-linecap=\"round\"/></svg>", "ok": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><linearGradient id=\"g1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#6ee7a8\"/><stop offset=\"1.00\" stop-color=\"#11754a\"/></linearGradient></defs><circle cx=\"100\" cy=\"100\" r=\"80\" fill=\"url(#g1)\"/><path d=\"M62 102l26 26 50-54\" fill=\"none\" stroke=\"#fff\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "ko": "<svg viewBox=\"0 0 200 200\" aria-hidden=\"true\"><defs><linearGradient id=\"g2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0.00\" stop-color=\"#ff8a7a\"/><stop offset=\"1.00\" stop-color=\"#9d2230\"/></linearGradient></defs><circle cx=\"100\" cy=\"100\" r=\"80\" fill=\"url(#g2)\"/><path d=\"M70 70l60 60M130 70l-60 60\" stroke=\"#fff\" stroke-width=\"15\" stroke-linecap=\"round\"/></svg>"};
+const ROLES={commissaire:['commissaire','Commissaire','Donne l’ordre au policier.'],policier:['policier','Policier','Trouve le voleur parmi les trois suspects.'],voleur:['voleur','Voleur','Fais-toi passer pour un innocent.'],passant:['passant','Passant','Tu es innocent. Aide ou embrouille.'],petit:['petit','Petit garçon','Tu es innocent. Aide ou embrouille.']};
+const app=document.getElementById('app');
+const save=(k,v)=>{try{sessionStorage.setItem(k,v)}catch{}},load=k=>{try{return sessionStorage.getItem(k)}catch{return null}};
+const myId=load('id')||Math.random().toString(36).slice(2,10);save('id',myId);
+let pseudo=(new URLSearchParams(location.search).get('n')||load('n')||'').slice(0,18),S=null,host=false,demo=false,channel=null,code='',chat=[],timer,note='';
+function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function art(key,cls){const d=el('div',null,'art '+(cls||''));d.innerHTML=ART[key];return d}
+function btn(text,run,cls){const b=el('button',text,cls);b.type='button';b.onclick=run;return b}
+const name=id=>S.players.find(p=>p.id===id)?.name||'?';
+const who=r=>Object.keys(S.roles).find(id=>S.roles[id]===r);
+
+// ----- règles : seul le téléphone qui a créé la partie les applique -----
+function apply(m,from){
+ if(!host||!S)return;
+ if(m.t==='join'){if(S.phase==='lobby'&&S.players.length<5&&!S.players.some(p=>p.id===from))S.players.push({id:from,name:String(m.name).slice(0,18),pts:0})}
+ else if(m.t==='ordre'&&S.phase==='ordre'&&S.roles[from]==='commissaire')S.phase='enquete';
+ else if(m.t==='choix'&&S.phase==='enquete'&&S.roles[from]==='policier'&&['voleur','passant','petit'].includes(S.roles[m.id])){
+  const ok=S.roles[m.id]==='voleur';
+  S.gains={[who('commissaire')]:5,[who('policier')]:ok?10:-5,[who('voleur')]:ok?0:10,[who('passant')]:2,[who('petit')]:2};
+  S.players.forEach(p=>p.pts+=S.gains[p.id]);S.choice=m.id;S.phase='resultat';
+ }
+ sync();bots();
+}
+function deal(){if(S.players.length!==5)return;
+ const r=Object.keys(ROLES);for(let i=r.length-1;i>0;i--){const j=crypto.getRandomValues(new Uint32Array(1))[0]%(i+1);[r[i],r[j]]=[r[j],r[i]]}
+ S.roles=Object.fromEntries(S.players.map((p,i)=>[p.id,r[i]]));S.phase='ordre';S.round++;S.choice=null;chat=[];sync();bots()}
+function sync(){channel?.send({type:'broadcast',event:'state',payload:S});render()}
+function send(m){if(host)apply(m,myId);else channel?.send({type:'broadcast',event:'action',payload:{m,from:myId}})}
+function say(text){const m={name:pseudo||'Moi',text:text.slice(0,120)};add(m);channel?.send({type:'broadcast',event:'chat',payload:m})}
+function add(m){chat.push(m);chat=chat.slice(-30);render()}
+
+// ----- démo : quatre joueurs fictifs -----
+function bots(){clearTimeout(timer);if(!demo)return;
+ const later=(ms,f)=>timer=setTimeout(f,ms),com=who('commissaire'),pol=who('policier');
+ if(S.phase==='ordre'&&com!==myId)later(1800,()=>apply({t:'ordre'},com));
+ if(S.phase==='enquete'){
+  const suspects=S.players.map(p=>p.id).filter(id=>['voleur','passant','petit'].includes(S.roles[id]));
+  const talk=suspects.filter(id=>id!==myId);
+  if(!chat.length)talk.forEach((id,i)=>setTimeout(()=>S.phase==='enquete'&&add({name:name(id),text:['Ce n’est pas moi !','Moi, je passais juste là.','J’ai vu quelqu’un courir…'][i]}),700*(i+1)));
+  if(pol!==myId)later(4000,()=>apply({t:'choix',id:suspects[Math.random()*suspects.length|0]},pol));
+ }}
+function startDemo(){demo=host=true;pseudo=pseudo||'Toi';S={phase:'lobby',round:0,players:[{id:myId,name:pseudo,pts:0},...['Awa','Koffi','Mariam','Yao'].map((n,i)=>({id:'b'+i,name:n,pts:0}))]};deal()}
+
+// ----- en ligne : messages en direct, rien n’est enregistré -----
+async function online(create,wanted){
+ pseudo=pseudo.trim();code=(wanted||'').trim().toUpperCase();
+ if(!pseudo||(!create&&code.length!==5)){note=!pseudo?'Écris ton pseudo.':'Le code a 5 caractères.';return render()}
+ save('n',pseudo);note='Connexion…';render();
+ try{
+  if(!window.supabase)await new Promise((ok,ko)=>{const s=el('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';s.onload=ok;s.onerror=ko;document.head.append(s)});
+  if(create)code=Array.from(crypto.getRandomValues(new Uint8Array(5)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
+  const client=window.supabase.createClient('https://brwnqtirvaivluagktph.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd25xdGlydmFpdmx1YWdrdHBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjEzMjcsImV4cCI6MjExMzUzNzMyN30.PZvKDBrYPXVigJlOv7wjegl8brt96IRKXNm8aIa0dVs',{auth:{persistSession:false,autoRefreshToken:false,storageKey:'ezen-jeu'}});
+  host=create;channel=client.channel('jeu-voleur-'+code);
+  channel.on('broadcast',{event:'state'},({payload})=>{if(host)return;if(S&&payload.round!==S.round)chat=[];S=payload;render()})
+   .on('broadcast',{event:'action'},({payload})=>apply(payload.m,payload.from))
+   .on('broadcast',{event:'chat'},({payload})=>add(payload))
+   .subscribe(status=>{
+    if(status==='SUBSCRIBED'){note='';
+     if(host){S={phase:'lobby',round:0,players:[{id:myId,name:pseudo,pts:0}]};sync()}
+     else{let tries=0;const knock=()=>{if(S?.players.some(p=>p.id===myId))return;
+       if(S&&(S.players.length>=5||S.phase!=='lobby')){note='La partie est complète ou déjà commencée.';return render()}
+       if(++tries>8){note='Partie introuvable. Vérifie le code.';return render()}
+       send({t:'join',name:pseudo});setTimeout(knock,1500)};knock()}}
+    else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){note='Connexion impossible.';render()}});
+ }catch{note='Connexion impossible. Vérifie ton réseau.';render()}
+}
+
+// ----- affichage -----
+function render(){
+ const typing=document.activeElement?.id,draft=document.getElementById('msg')?.value||'';
+ const head=el('header');head.append(el('small','EZEN JEUX'),el('h1','Qui est le voleur ?'));app.replaceChildren(head);
+ if(!S||!S.players.some(p=>p.id===myId)){
+  const fan=el('div',null,'fan');['policier','voleur','commissaire'].forEach(k=>fan.append(art(k)));app.append(fan,el('p','Cinq joueurs, cinq rôles secrets. Saurez-vous démasquer le voleur ?','intro'));
+  const n=el('input');n.id='pseudo';n.placeholder='Ton pseudo';n.maxLength=18;n.value=pseudo;n.oninput=()=>pseudo=n.value;
+  const c=el('input');c.id='code';c.placeholder='Code de la partie';c.maxLength=5;c.value=code;c.oninput=()=>code=c.value;
+  app.append(n,btn('Créer une partie',()=>online(true)),c,btn('Rejoindre',()=>online(false,code),'sec'),btn('Essayer la démo en solo',startDemo,'link'));
+  if(note)app.append(el('p',note,'card'));
+ }else if(S.phase==='lobby'){
+  const card=el('div',null,'card');card.append(el('p','Code à partager'),el('h1',code),el('p',S.players.length+' joueur(s) sur 5'));app.append(card);
+  scores();
+  if(host){const b=btn('Commencer',deal);b.disabled=S.players.length!==5;app.append(b)}else app.append(el('p','En attente du lancement…','card'));
+ }else{
+  const mine=S.roles[myId],r=ROLES[mine],card=el('div',null,'card role '+mine);
+  card.append(el('small','MANCHE '+S.round+' · TON RÔLE'),art(r[0]),el('h1',r[1]),el('p',r[2]));app.append(card);
+  const duo=el('div',null,'duo');['commissaire','policier'].forEach(k=>{const c=el('div'),t=el('span');t.append(el('small',ROLES[k][1]),el('b',name(who(k))));c.append(art(k,'mini'),t);duo.append(c)});app.append(duo);
+  if(S.phase==='ordre'){
+   if(mine==='commissaire')app.append(btn('« Policier, trouve le voleur ! »',()=>send({t:'ordre'})));
+   else app.append(el('p','Le commissaire va donner l’ordre…','card'));
+  }else if(S.phase==='enquete'){
+   if(mine==='policier'){app.append(el('h2','DÉSIGNEZ LE VOLEUR'));
+    S.players.filter(p=>['voleur','passant','petit'].includes(S.roles[p.id])).forEach(p=>app.append(btn(p.name,()=>send({t:'choix',id:p.id}),'sec')))}
+   else app.append(el('p','Le policier enquête…','card'));
+   app.append(el('h2','DISCUSSION'));const box=el('div',null,'card');box.id='msgs';box.style.textAlign='left';
+   chat.forEach(m=>box.append(el('div',m.name+' : '+m.text)));
+   const f=el('form',null,'line'),i=el('input');i.id='msg';i.placeholder='Défends-toi…';i.value=draft;i.maxLength=120;
+   const b=el('button','Envoyer');f.append(i,b);f.onsubmit=e=>{e.preventDefault();const v=i.value.trim();if(v){i.value='';say(v)}};
+   app.append(box,f);box.scrollTop=1e6;
+  }else{
+   const ok=S.roles[S.choice]==='voleur',res=el('div',null,'card');
+   res.append(art(ok?'ok':'ko','seal'),el('h1',ok?'Voleur attrapé !':'Mauvaise personne !'),el('p','Le voleur était '+name(who('voleur'))+'.'));app.append(res);
+   scores(true);
+   if(host)app.append(btn('Manche suivante',deal));else app.append(el('p','En attente de la manche suivante…','card'));
+  }
+  if(S.phase!=='resultat')scores();
+ }
+ if(typing){const e=document.getElementById(typing);e?.focus()}
+}
+function scores(reveal){app.append(el('h2','SCORES'));
+ [...S.players].sort((a,b)=>b.pts-a.pts).forEach(p=>{const row=el('div',null,'row');row.append(el('b',p.name));
+  if(reveal)row.append(el('small',ROLES[S.roles[p.id]][1]+' '+(S.gains[p.id]>0?'+':'')+S.gains[p.id]));
+  row.append(el('strong',p.pts+' pts'));app.append(row)})}
+render();
+</script></body></html>
