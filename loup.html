@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EZEN Qui est le loup ?</title>
+<style>
+body{margin:0;background:#0b0a18;color:#fff;font:16px system-ui,sans-serif;text-align:center}
+main{max-width:440px;margin:auto;padding:14px 12px calc(14px + env(safe-area-inset-bottom))}
+button,input,a{box-sizing:border-box;width:100%;display:block;font:inherit;color:inherit;border-radius:14px;padding:12px;margin:6px 0;border:1px solid #453a75;background:#1b1634}
+button{font-weight:700}button.go{background:#6d35e0}button:disabled{opacity:.4}a{color:#c9a95c;border:0;background:none}
+.card{background:#1b1634;border-radius:18px;padding:12px;margin:8px 0}.portrait svg{display:block;width:100%;max-width:230px;margin:0 auto 8px;border-radius:22px}
+</style></head><body><main id="app"></main>
+<script>
+const app = document.getElementById("app"), me = crypto.getRandomValues(new Uint32Array(2)).join("-");
+const CHARS = ["Magicien","Princesse","Astronaute","Pirate","Vampire","Robot","Cuisinier","Super-héros","Ninja","Cow-boy"];
+// dessins faits maison : un buste commun, puis les détails de chaque personnage
+const path = (d, fill, extra = "") => `<path d="${d}" fill="${fill}" ${extra}/>`;
+const oval = (x, y, rx, ry, fill, extra = "") => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" ${extra}/>`;
+const line = (d, color, w) => path(d, "none", `stroke="${color}" stroke-width="${w}" stroke-linecap="round"`);
+const eye = (x, iris) => oval(x, 98, 9, 6, "#fff") + oval(x, 98, 4.5, 5, iris) + oval(x, 98, 2, 2.5, "#111") + oval(x + 1.5, 96, 1.3, 1.3, "#fff") + line(`M${x - 10} 95q10-8 20 0`, "#3a231c", 2);
+const bust = (cloth, skin = "#f0bd94", iris = "#6b4226") =>
+  path("M28 220q6-62 72-64 66 2 72 64z", cloth) + path("M84 128h32v30q-16 14-32 0z", skin) + path("M84 134q16 14 32 0v12q-16 12-32 0z", "#0002") +
+  oval(59, 102, 8, 12, skin) + oval(141, 102, 8, 12, skin) + path("M60 88q0-48 40-48t40 48q0 38-22 54-18 14-36 0-22-16-22-54z", skin) +
+  path("M100 40q40 0 40 48 0 38-22 54-9 7-18 8 22-30 20-65-1-30-20-45z", "#0000001a") +
+  eye(82, iris) + eye(118, iris) + line("M70 85q12-7 23-1M107 84q11-6 23 1", "#4a2c1d", 3.5) + line("M101 101l-4 15q4 4 9 1", "#a8694f", 2) +
+  path("M86 127q14-6 28 0-14 12-28 0z", "#b4545a") + line("M86 127q14 3 28 0", "#7c3138", 1.5) + oval(72, 116, 8, 5, "#e0707033") + oval(128, 116, 8, 5, "#e0707033");
+const DRAW = [
+  () => path("M48 210q-6-90 24-96l8 40q20 10 40 0l8-40q30 6 24 96z", "#e8e8ee") + bust("#35256e") + path("M72 122q28-10 56 0 4 50-28 76-32-26-28-76z", "#eceef3") + path("M86 127q14-5 28 0-14 10-28 0z", "#9c4a50") + line("M78 122q22-10 44 0", "#cfd2dc", 6) + path("M40 76q60-26 120 0l-6 8q-54-16-108 0zM66 68L112 2q4 30 24 66-36-12-70 0z", "#43309a") + path("M99 35l4 9 10 1-8 7 2 10-8-5-9 5 3-10-7-7 9-1z", "#ffd54a"),
+  () => path("M46 190q-18-150 54-154 72 4 54 154-18-6-20-50H66q-2 44-20 50z", "#8a4b23") + bust("#c8417f", "#f6c9a6", "#2f6f8f") + path("M60 82q8-42 40-42t40 42q-26-4-40-26-10 22-40 26z", "#9c5a2a") + path("M70 48l4-30 14 18 12-26 12 26 14-18 4 30q-30-12-60 0z", "#f4c542", 'stroke="#b8860b" stroke-width="2"') + oval(100, 35, 5, 6, "#d62c5a") + line("M76 158q24 24 48 0", "#f4e3a1", 4),
+  () => oval(100, 96, 70, 76, "#e9edf2") + oval(100, 96, 56, 62, "#1b2a44") + bust("#dfe4ea") + path("M62 160h76l-8 16H70z", "#9aa5b1") + oval(100, 96, 56, 62, "#7cc8ff22", 'stroke="#c3ccd6" stroke-width="7"') + line("M62 70q10-26 36-32", "#ffffffaa", 7) + path("M136 180h18v12h-18z", "#d9383a") + oval(60, 186, 8, 8, "#2d6cdf"),
+  () => bust("#6e2027", "#d9a374", "#3c2a14") + path("M66 118q6 40 34 38t34-38q-14 14-34 8-20 6-34-8z", "#2a1a12") + line("M70 89L138 112", "#111", 3) + oval(118, 99, 13, 11, "#111") + path("M52 76q48-22 96 0l-2-16Q124 20 100 22T54 60z", "#b3262c") + path("M36 66q26-8 30-38 34 20 68 0 4 30 30 38-64-18-128 0z", "#1c1a1f") + oval(100, 44, 9, 8, "#eee") + line("M86 54l28 10M114 54l-28 10", "#eee", 4) + oval(58, 118, 6, 8, "none", 'stroke="#e7b93c" stroke-width="3"'),
+  () => path("M30 220L44 96l40 62h32l40-62 14 124z", "#7d0f22") + bust("#17131c", "#dcd8e6", "#c4122f") + path("M58 92q-6-56 42-56t42 56l-14-30-14 12-14-18-14 18-14-12z", "#16121c") + path("M89 128l4 13 5-11zM111 128l-4 13-5-11z", "#fff") + path("M90 156h20l-6 40h-8z", "#f2f2f2"),
+  () => path("M30 220q4-60 70-62 66 2 70 62z", "#6c7a89") + path("M86 134h28v28H86z", "#49525e") + path("M56 60q0-18 18-18h52q18 0 18 18v62q0 20-20 20H76q-20 0-20-20z", "#aab6c4") + path("M100 42h26q18 0 18 18v62q0 20-20 20h-24z", "#0000001f") + path("M66 78h68q10 0 10 14t-10 14H66q-10 0-10-14t10-14z", "#17202c") + oval(82, 92, 9, 9, "#3ff0ff") + oval(118, 92, 9, 9, "#3ff0ff") + path("M76 118h48v14H76z", "#3a424d") + line("M88 118v14M100 118v14M112 118v14", "#aab6c4", 2) + line("M100 42V22", "#6c7a89", 5) + oval(100, 18, 8, 8, "#ff5a4d") + oval(52, 96, 7, 14, "#6c7a89") + oval(148, 96, 7, 14, "#6c7a89"),
+  () => bust("#f4f4f2") + path("M62 68h76v-14q24-6 18-28-8-18-30-10-8-18-26-14t-26 14q-22-8-30 10-6 22 18 28z", "#fff", 'stroke="#d5d5d0" stroke-width="2"') + path("M86 120q14-8 14 2 0-10 14-2 12 6 20-4-6 18-34 10-28 8-34-10 8 10 20 4z", "#4a2c1d") + line("M100 165v45", "#c9c9c4", 2) + oval(88, 178, 4, 4, "#333") + oval(88, 198, 4, 4, "#333"),
+  () => path("M28 220q-6-80 30-70l42 30 42-30q36-10 30 70z", "#c4202c") + bust("#1e4fb8", "#c98b62", "#3a2a18") + path("M60 84q40-14 80 0l-2 24q-18 10-30-6h-16q-12 16-30 6z", "#b81d28") + eye(82, "#3a2a18") + eye(118, "#3a2a18") + path("M58 82q0-48 46-46 40 4 38 46-10-24-30-22-30 4-54 22z", "#241611") + path("M100 166l24 14-24 30-24-30z", "#f5c22b") + path("M100 176l10 7-10 14-10-14z", "#c4202c"),
+  () => bust("#20222b", "#d8a477", "#23303a") + path("M56 90q0-56 44-56t44 56q-22-10-44-10t-44 10zM58 106q42 14 84 0-2 48-42 48t-42-48z", "#262936") + line("M60 74q40-14 80 0", "#a92633", 11) + path("M136 70l30-6-14 16 16 14-34-14z", "#a92633") + line("M148 140l30-66", "#b9c0c9", 6) + line("M144 148l8-18", "#5a3a22", 9),
+  () => bust("#8b5a2b", "#d79b6c", "#35506b") + path("M70 150q30 26 60 0l-30 46z", "#c0392b") + path("M78 132q22 14 44 0-8 16-22 16t-22-16z", "#0000002a") + path("M58 62q2-46 22-46 10 10 20 10t20-10q20 0 22 46z", "#7a4a22") + path("M20 58q14 20 80 12t80-12q-8 30-80 28t-80-28z", "#8f5a2a") + line("M60 58q40 10 80 0", "#3b2414", 7)
+];
+const WOLF = () => path("M22 220q8-60 40-76l38 30 38-30q32 16 40 76z", "#3b3f4a") +
+  path("M46 92L38 18l42 38h40l42-38-8 74q8 28-12 46l-22 18-20 26-20-26-22-18q-20-18-12-46z", "#6b7180") + path("M48 70l-3-36 24 24zM152 70l3-36-24 24z", "#b57f86") +
+  path("M100 56q14 40 30 60 12 26-10 40l-20 26-20-26q-22-14-10-40 16-20 30-60z", "#d9dbe0") + path("M100 56L84 92l16 20 16-20z", "#545a68") +
+  path("M60 90l30 10-10 10q-16 0-20-20zM140 90l-30 10 10 10q16 0 20-20z", "#ffc21a") + oval(80, 101, 3, 7, "#111") + oval(120, 101, 3, 7, "#111") + line("M56 84l36 14M144 84l-36 14", "#2b2e37", 6) +
+  path("M84 132q16-10 32 0-2 14-16 16-14-2-16-16z", "#15161b") + oval(94, 133, 5, 3, "#fff4") + path("M72 154q28 14 56 0l-12 26q-16 10-32 0z", "#5a1620") + path("M76 156l7 16 7-11 10 9 10-9 7 11 7-16q-24 9-48 0z", "#fff");
+function portrait(i) {
+  const box = el("div", "", "portrait");
+  box.innerHTML = `<svg viewBox="0 0 200 220" role="img" aria-label="${i < 0 ? "Loup" : CHARS[i]}"><defs><radialGradient id="bg" cy=".35"><stop stop-color="${i < 0 ? "#7c2436" : "#5b4a9e"}"/><stop offset="1" stop-color="#14102a"/></radialGradient></defs><rect width="200" height="220" rx="22" fill="url(#bg)"/>${i < 0 ? oval(160, 40, 22, 22, "#f3e9c6") : ""}${i < 0 ? WOLF() : DRAW[i]()}</svg>`;
+  return box;
+}
+let net = null, G = null, note = "", draft = {};
+const rnd = n => Math.random() * n | 0;
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ""; if (cls) e.className = cls; return e; };
+const btn = (text, fn, cls) => { const b = el("button", text, cls); b.onclick = fn; return b; };
+const field = (id, hint, max) => { const i = el("input"); i.id = id; i.placeholder = hint; i.maxLength = max; i.value = draft[id] || ""; i.setAttribute("aria-label", hint); i.oninput = () => draft[id] = i.value; return i; };
+const name = id => G.players.find(p => p.id === id)?.name || "?";
+
+function leave() { if (net) net.client.removeChannel(net.channel); net = G = null; note = ""; render(); }
+async function connect(host) {
+  const pseudo = (draft.pseudo || "").trim(); let code = (draft.code || "").trim().toUpperCase();
+  if (!pseudo || (!host && code.length !== 5)) { note = !pseudo ? "Écris ton pseudo." : "Le code a 5 caractères."; return render(); }
+  note = "Connexion…"; render();
+  try {
+    if (!window.supabase) await new Promise((ok, ko) => { const s = el("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"; s.onload = ok; s.onerror = ko; document.head.append(s); });
+    if (host) code = Array.from(crypto.getRandomValues(new Uint8Array(5)), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
+    const client = window.supabase.createClient("https://brwnqtirvaivluagktph.supabase.co", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJyd25xdGlydmFpdmx1YWdrdHBoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NjEzMjcsImV4cCI6MjExMzUzNzMyN30.PZvKDBrYPXVigJlOv7wjegl8brt96IRKXNm8aIa0dVs", { auth: { persistSession: false, autoRefreshToken: false, storageKey: "ezen-loup" } });
+    const channel = client.channel("jeu-loup-" + code, { config: { presence: { key: me } } });
+    const n = net = { client, channel, host, code };
+    channel.on("broadcast", { event: "state" }, ({ payload }) => { if (net !== n || host || !payload.players.some(p => p.id === me)) return; G = payload; note = ""; render(); })
+      .on("broadcast", { event: "act" }, ({ payload }) => { if (net === n && host) apply(payload); })
+      .on("presence", { event: "leave" }, ({ key }) => { if (net === n) gone(key); })
+      .subscribe(status => {
+        if (net !== n) return;
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") { leave(); note = "Connexion impossible."; return render(); }
+        if (status !== "SUBSCRIBED") return;
+        channel.track({});
+        if (host) { note = ""; G = { phase: "lobby", players: [{ id: me, name: pseudo }] }; return sync(); }
+        let tries = 0;
+        const knock = () => {
+          if (net !== n || G) return;
+          if (++tries > 6) { leave(); note = "Partie introuvable, complète ou déjà commencée."; return render(); }
+          send({ t: "join", name: pseudo }); setTimeout(knock, 1500);
+        };
+        knock();
+      });
+  } catch { net = null; note = "Connexion impossible. Vérifie ton réseau."; render(); }
+}
+// le créateur de la partie tient les règles, les autres envoient leurs actions
+const sync = () => { net.channel.send({ type: "broadcast", event: "state", payload: G }); render(); };
+function send(a) { a.from = me; net.host ? apply(a) : net.channel.send({ type: "broadcast", event: "act", payload: a }); }
+function apply(a) {
+  if (a.t === "join") {
+    if (G.phase !== "lobby") return;
+    if (!G.players.some(p => p.id === a.from) && G.players.length < 12) G.players.push({ id: String(a.from), name: String(a.name).slice(0, 12) });
+    return sync();
+  }
+  const text = String(a.text || "").trim().slice(0, 80), other = G.players.some(p => p.id === a.to) && a.to !== a.from;
+  if (G.phase === "ask" && a.t === "ask" && a.from === G.players[G.turn].id && other && text) Object.assign(G, { phase: "answer", to: a.to, q: text });
+  else if (G.phase === "answer" && a.t === "answer" && a.from === G.to && text) {
+    G.log.unshift(name(G.players[G.turn].id) + " → " + name(G.to) + " : " + G.q + " « " + text + " »");
+    G.log.length = Math.min(G.log.length, 12); G.asked++; G.turn = (G.turn + 1) % G.players.length; G.phase = "ask";
+  } else if (G.phase === "vote" && a.t === "vote" && other) { G.votes[a.from] = a.to; count(); }
+  else return;
+  sync();
+}
+function count() {
+  if (Object.keys(G.votes).length < G.players.length) return;
+  const total = {}; Object.values(G.votes).forEach(id => total[id] = (total[id] || 0) + 1);
+  const [first, second] = Object.entries(total).sort((a, b) => b[1] - a[1]);
+  if (second && second[1] === first[1]) { G.phase = "ask"; G.log.unshift("Égalité au vote : on continue."); return; }
+  G.phase = "end";
+  G.result = first[0] === G.wolf ? "Les villageois gagnent ! " + name(G.wolf) + " était le loup." : "Le loup gagne ! " + name(G.wolf) + " s’était bien caché.";
+}
+function start() {
+  if (G.players.length < 3) return;
+  Object.assign(G, { phase: "ask", turn: rnd(G.players.length), wolf: G.players[rnd(G.players.length)].id, char: rnd(CHARS.length), log: [], votes: {}, asked: 0 });
+  sync();
+}
+function gone(id) {
+  if (!net.host) { if (G && id === G.players[0].id) { leave(); note = "Le créateur est parti."; render(); } return; }
+  const i = G.players.findIndex(p => p.id === id); if (i < 0) return;
+  G.players.splice(i, 1);
+  if (G.phase !== "lobby" && G.phase !== "end") {
+    if (id === G.wolf || G.players.length < 3) { G.phase = "lobby"; G.log = []; }
+    else {
+      if (i < G.turn) G.turn--; G.turn %= G.players.length;
+      if (G.phase === "vote") { G.votes = {}; } else G.phase = "ask";
+    }
+  }
+  sync();
+}
+function render() {
+  const active = document.activeElement?.id;
+  app.replaceChildren(el("h2", "Qui est le loup ?"));
+  const add = (...x) => app.append(...x), card = text => el("p", text, "card");
+  if (note) add(card(note));
+  if (!G) {
+    add(portrait(-1), field("pseudo", "Ton pseudo", 12), btn("Créer une partie", () => connect(true), "go"), field("code", "Code de la partie", 5), btn("Rejoindre", () => connect(false)));
+    const back = el("a", "‹ Retour aux jeux"); back.href = "jeu.html"; add(back);
+  } else if (G.phase === "lobby") {
+    add(card("Code à partager : " + net.code), card(G.players.length + " joueur(s), 3 minimum : " + G.players.map(p => p.name).join(", ")));
+    if (net.host) { const b = btn("Commencer", start, "go"); b.disabled = G.players.length < 3; add(b); } else add(card("En attente du lancement…"));
+  } else {
+    const wolf = G.wolf === me, c = el("div", "", "card");
+    c.append(portrait(wolf ? -1 : G.char), el("b", wolf ? "Tu es le loup ! Fais semblant." : "Ton personnage : " + CHARS[G.char] + ". Démasque le loup."));
+    add(c);
+    const others = G.players.filter(p => p.id !== me), asker = G.players[G.turn];
+    if (G.phase === "ask") {
+      if (asker.id === me) {
+        add(card("À toi : écris ta question, puis touche un joueur."), field("q", "Ta question sur son personnage", 80),
+          ...others.map(p => btn("Demander à " + p.name, () => { const text = (draft.q || "").trim(); if (!text) return; draft.q = ""; send({ t: "ask", to: p.id, text }); })));
+      } else add(card(asker.name + " prépare sa question…"));
+      if (net.host && G.asked >= G.players.length) add(btn("Passer au vote", () => { G.phase = "vote"; G.votes = {}; sync(); }, "go"));
+    } else if (G.phase === "answer") {
+      add(card(asker.name + " demande à " + name(G.to) + " : " + G.q));
+      if (G.to === me) add(field("r", "Ta réponse", 80), btn("Répondre", () => { const text = (draft.r || "").trim(); if (!text) return; draft.r = ""; send({ t: "answer", text }); }, "go"));
+    } else if (G.phase === "vote") {
+      if (G.votes[me]) add(card("Vote envoyé. " + Object.keys(G.votes).length + "/" + G.players.length));
+      else add(card("Qui est le loup ?"), ...others.map(p => btn(p.name, () => send({ t: "vote", to: p.id }))));
+    } else {
+      add(card(G.result));
+      if (net.host) add(btn("Rejouer", () => { G.phase = "lobby"; sync(); }, "go"));
+    }
+    G.log.forEach(line => add(card(line)));
+  }
+  if (G) add(btn("Quitter la partie", leave));
+  if (active) document.getElementById(active)?.focus();
+}
+render();
+</script></body></html>
