@@ -1510,6 +1510,8 @@ html body #storyChoice button{margin:12px 0 0}
         <button type="button" id="chatPhoto" aria-label="Envoyer une photo ou une vidéo"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" stroke="none" d="M8.5 4h7l1.6 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h2.9zM12 8.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4zm0 2a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z"/></svg></button>
         <input id="chatFile" type="file" accept="image/*,video/*" hidden>
         <div id="chatInput" data-max="1000"></div>
+        <button type="button" id="chatDoc" aria-label="Partager un fichier"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/></svg></button>
+        <input id="docFile" type="file" hidden>
         <button type="button" id="onceButton" aria-label="Vue unique" aria-pressed="false">1</button>
         <button type="button" id="stickerButton" aria-label="Stickers"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12V7a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h4l8-9z"/><path d="M12 21v-5a4 4 0 0 1 4-4h4"/></svg></button>
         <button type="button" id="emojiButton" aria-label="Emojis"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg></button>
@@ -1564,6 +1566,11 @@ html body #storyChoice button{margin:12px 0 0}
   <div id="onceViewer" hidden>
     <button type="button" id="onceClose">✕ Fermer</button>
     <div id="onceBody"></div>
+  </div>
+
+  <div id="publicStories" hidden>
+    <header><button type="button" id="publicBack" aria-label="Retour">‹</button><h2>Stories publiques</h2></header>
+    <div id="publicList"></div>
   </div>
 
   <div id="viewer" hidden>
@@ -3170,7 +3177,7 @@ Object.entries(links).forEach(([id, page]) => {
   function rememberStory(id) {
     const seen = seenStories().add(String(id));
     try { localStorage.setItem(seenKey(), JSON.stringify([...seen].slice(-500))); } catch {}
-    document.querySelectorAll("#storyRow button[data-stories]").forEach(markSeen);
+    document.querySelectorAll("#storyRow button[data-stories], #publicList button").forEach(markSeen);
   }
 
   async function loadStories() {
@@ -3208,27 +3215,79 @@ Object.entries(links).forEach(([id, page]) => {
     const items = [circle("Ajouter", plus, () => $("storyFile").click())];
     const latest = (p) => Math.max(0, ...list.data.filter(x => x.user_id === p.id).map(x => Date.parse(x.created_at)));
     const sorted = [...people.data].sort((a, b) => latest(b) - latest(a));
-    sorted.forEach(person => {
-      const friendly = person.id === me.id || contacts.has(person.id);
-      const theirs = list.data.filter(x => x.user_id === person.id && fresh(x) && (friendly || x.visibility === "public"));
-      if (!theirs.length) return;
+    // rangée Discussions : amis seulement ; les publiques sont regroupées dans « Stories »
+    const globe = document.createElement("span");
+    globe.className = "avatar";
+    globe.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+    const hub = circle("Stories", globe, openPublic);
+    hub.classList.add("in-chats", "hub");
+    items.push(hub);
+    const mine = [], friends = [], publics = [];
+    const storyItem = (theirs, person, label, friendly) => {
       const avatar = document.createElement("span");
       avatar.className = "avatar";
       setAvatar(avatar, person);
-      const label = person.id === me.id ? "Ma story" : person.username;
       const item = circle(label, avatar, () => openStories(theirs, person, label, friendly));
-      const cover = [...theirs].reverse().find(x => !isVideo(x.path));
-      if (cover) storyPhoto(cover.path).then(url => {
-        if (!url) return;
-        item.style.setProperty("--cover", 'url("' + url + '")');
-        item.classList.add("covered");
-      });
       item.dataset.stories = theirs.map(x => x.id).join(",");
-      markSeen(item);
-      items.push(item);
+      return item;
+    };
+    sorted.forEach(person => {
+      const own = person.id === me.id;
+      const friendly = own || contacts.has(person.id);
+      const all = list.data.filter(x => x.user_id === person.id && fresh(x));
+      const label = own ? "Ma story" : person.username;
+
+      // onglet Stories (inchangé)
+      const theirs = all.filter(x => friendly || x.visibility === "public");
+      if (theirs.length) {
+        const item = storyItem(theirs, person, label, friendly);
+        item.classList.add("in-stories");
+        const cover = [...theirs].reverse().find(x => !isVideo(x.path));
+        if (cover) storyPhoto(cover.path).then(url => {
+          if (!url) return;
+          item.style.setProperty("--cover", 'url("' + url + '")');
+          item.classList.add("covered");
+        });
+        markSeen(item);
+        items.push(item);
+      }
+
+      // Discussions : mes stories, puis les stories « amis » de mes amis
+      const close = own ? all : friendly ? all.filter(x => x.visibility !== "public") : [];
+      if (close.length) {
+        const item = storyItem(close, person, label, friendly);
+        item.classList.add("in-chats");
+        markSeen(item);
+        (own ? mine : friends).push(item);
+      }
+
+      // page des stories publiques
+      const open = all.filter(x => x.visibility === "public");
+      if (open.length) {
+        const item = storyItem(open, person, label, friendly);
+        const when = document.createElement("small");
+        when.textContent = new Date(open[open.length - 1].created_at)
+          .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+        item.append(when);
+        item.dataset.at = Date.parse(open[open.length - 1].created_at);
+        markSeen(item);
+        publics.push(item);
+      }
     });
+    items.push(...mine, ...friends);
+    const ids = publics.map(x => x.dataset.stories).join(",");
+    if (ids) { hub.dataset.stories = ids; markSeen(hub); } else hub.classList.add("seen");
+    publics.sort((a, b) => Number(b.dataset.at) - Number(a.dataset.at));
+    if (publics.length) $("publicList").replaceChildren(...publics);
+    else $("publicList").textContent = "Aucune story publique pour le moment.";
     $("storyRow").replaceChildren(...items);
   }
+
+  function openPublic() {
+    $("publicStories").hidden = false;
+    loadStories();
+  }
+  $("publicBack").onclick = () => $("publicStories").hidden = true;
 
   // toucher la miniature d'une réponse rouvre la story, tant qu'elle existe
   async function reopenStory(id) {
@@ -3622,14 +3681,14 @@ Object.entries(links).forEach(([id, page]) => {
           m.content = dec.decode(await crypto.subtle.decrypt(
             { name: "AES-GCM", iv: raw(iv), additionalData: enc.encode(m.sender_id + ">" + m.recipient_id) },
             await shared(sent ? to : from), raw(data)));
-          const path = m.image_path || m.video_path;
+          const path = m.image_path || m.video_path || m.file_path;
           if (path && m.content.startsWith("ezm1|")) {
             const [, key, fileIv, type, label] = m.content.split("|");
             media.set(path, { key, iv: fileIv, type });
             m.content = label;
           }
         } catch {
-          if (m.image_path || m.video_path) media.set(m.image_path || m.video_path, null);
+          if (m.image_path || m.video_path || m.file_path) media.set(m.image_path || m.video_path || m.file_path, null);
           m.content = "🔒 Message chiffré illisible sur cet appareil";
         }
       }));
@@ -5150,7 +5209,7 @@ Object.entries(links).forEach(([id, page]) => {
   async function sendFile(chat, blob, type, extension, column, content, extra) {
     const path = `${me.id}/${chat.id}/${Date.now()}.${extension}`;
     let file = blob;
-    if (!chat.group && (column === "image_path" || column === "video_path") && !extra?.sticker) {
+    if (!chat.group && (column === "image_path" || column === "video_path" || column === "file_path") && !extra?.sticker) {
       const sealed = await E2E.sealFile(chat.id, blob, type, content);
       if (sealed) ({ blob: file, content } = sealed);
     }
@@ -5594,7 +5653,7 @@ Object.entries(links).forEach(([id, page]) => {
     $("sheetKeep").hidden = m.sticker !== "photo" || m.sender_id === me.id;
     const mine = m.sender_id === me.id;
     $("sheetDelete").hidden = !mine;
-    $("sheetEdit").hidden = !mine || !!(m.once || m.sticker || m.image_path || m.audio_path || m.video_path);
+    $("sheetEdit").hidden = !mine || !!(m.once || m.sticker || m.image_path || m.audio_path || m.video_path || m.file_path);
     $("sheet").hidden = false;
   }
 
@@ -5648,7 +5707,7 @@ Object.entries(links).forEach(([id, page]) => {
     $("sheet").hidden = true;
     if (!confirm("Supprimer ce message pour tout le monde ?")) return;
     // le fichier d'abord : sans lui, le message ne montre plus rien
-    const files = [m.image_path, m.audio_path, m.video_path].filter(Boolean);
+    const files = [m.image_path, m.audio_path, m.video_path, m.file_path].filter(Boolean);
     if (files.length) {
       const removed = await client.storage.from("chat").remove(files);
       if (removed.error) return showMessage("chatMessage", "Erreur : " + removed.error.message);
@@ -5857,6 +5916,8 @@ Object.entries(links).forEach(([id, page]) => {
       video.onloadedmetadata = toBottom;
       showImage(video, m.video_path);
       div.append(video);
+    } else if (m.file_path) {
+      div.append(fileCard(m));
     } else if (m.audio_path) {
       div.append(voicePlayer(m));
     } else {
@@ -6051,6 +6112,72 @@ Object.entries(links).forEach(([id, page]) => {
   // Le bouton emoji ouvre le clavier du téléphone
   EZEN_KB.field($("chatInput"), "Message...");
   $("emojiButton").onclick = () => { closeStickers(); EZEN_KB.toggle($("chatInput"), $("chatForm")); };
+
+  // PARTAGE DE FICHIERS
+  function fileCard(m) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "filecard";
+    const name = m.content || "Fichier";
+    const badge = document.createElement("b");
+    badge.textContent = (m.file_path.split(".").pop() || "?").slice(0, 4).toUpperCase();
+    const label = document.createElement("span");
+    const title = document.createElement("span");
+    title.textContent = name;
+    const hint = document.createElement("small");
+    hint.textContent = "Toucher pour télécharger";
+    label.append(title, hint);
+    card.append(badge, label);
+    let ready = null, busy = false;
+    card.onclick = async (e) => {
+      e.stopPropagation();
+      if (ready) {   // deuxième toucher : enregistrer ou partager
+        if (navigator.canShare?.({ files: [ready] }))
+          return void navigator.share({ files: [ready] }).catch(() => {});
+        // type neutre : un fichier reçu ne doit jamais s'ouvrir comme une page d'EZEN
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([ready], { type: "application/octet-stream" }));
+        link.download = name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        return;
+      }
+      if (busy) return;
+      busy = true;
+      hint.textContent = "Téléchargement...";
+      try {
+        const down = await client.storage.from("chat").download(m.file_path);
+        if (down.error) throw down.error;
+        const blob = E2E.encrypted(m.file_path) ? await E2E.openFile(m.file_path, down.data) : down.data;
+        ready = new File([blob], name, { type: blob.type || "application/octet-stream" });
+        hint.textContent = "Toucher pour enregistrer";
+      } catch {
+        hint.textContent = "Échec. Toucher pour réessayer";
+      }
+      busy = false;
+    };
+    return card;
+  }
+  $("chatDoc").onclick = () => $("docFile").click();
+  $("docFile").onchange = async () => {
+    const file = $("docFile").files[0];
+    const to = friend;
+    $("docFile").value = "";
+    if (!file || !to) return;
+    if (file.size > 25 * 1048576) return showMessage("chatMessage", "Erreur : fichier trop lourd (25 Mo maximum).");
+    $("chatDoc").disabled = true;
+    showMessage("chatMessage", "Envoi en cours...");
+    const name = file.name.replaceAll("|", "-").slice(-120);
+    const extension = /\.([a-z0-9]{1,8})$/i.exec(name)?.[1].toLowerCase() || "bin";
+    try {
+      await sendFile(to, file, file.type || "application/octet-stream", extension, "file_path", name);
+      clearMessage("chatMessage");
+    } catch (error) {
+      showMessage("chatMessage", "Erreur : " + error.message);
+    } finally {
+      $("chatDoc").disabled = false;
+    }
+  };
 
   $("chatPhoto").onclick = () => $("chatFile").click();
   $("chatFile").onchange = async () => {
@@ -6320,6 +6447,8 @@ Object.entries(links).forEach(([id, page]) => {
     stopRecording(false);
     closeStory();
     $("storyRow").replaceChildren();
+    $("publicList").replaceChildren();
+    $("publicStories").hidden = true;
     $("postList").replaceChildren();
     closeProfile();
     openedPosts.clear();
@@ -6355,8 +6484,8 @@ Object.entries(links).forEach(([id, page]) => {
         if (error) throw error;
       }
     }
-    const sent = await all(() => client.from("messages").select("id, image_path, audio_path, video_path").eq("sender_id", me.id).order("id"));
-    await wipe("chat", sent.flatMap(m => [m.image_path, m.audio_path, m.video_path]).filter(Boolean));
+    const sent = await all(() => client.from("messages").select("*").eq("sender_id", me.id).order("id"));
+    await wipe("chat", sent.flatMap(m => [m.image_path, m.audio_path, m.video_path, m.file_path]).filter(Boolean));
     const posts = await all(() => client.from("posts").select("id, image_path").eq("user_id", me.id).order("id"));
     await wipe("posts", posts.map(p => p.image_path).filter(Boolean));
     const stories = await all(() => client.from("stories").select("id, path").eq("user_id", me.id).order("id"));
@@ -7060,6 +7189,36 @@ html body #members #storyRow button.seen .avatar:not(.add){box-shadow:none!impor
 html body #followPage .frow strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body #followPage .frow button{flex:none;width:auto;margin:0 0 0 6px;padding:8px 12px;font-size:13px}
 html body button.ecrire{background:linear-gradient(135deg,#9b1cff,#5a00f0)!important;color:#fff!important}
+</style>
+<style>
+/* EZEN : rond « Stories » (publiques) et page des stories publiques */
+#members[data-tab="chats"] #storyRow button.in-stories,#members[data-tab="stories"] #storyRow button.in-chats{display:none!important}
+html body #members #storyRow{overflow-x:auto}
+html body #members[data-tab=chats] #storyRow button{flex:none}
+html body #members #storyRow button.hub .avatar{display:flex;align-items:center;justify-content:center;background:#2a1670;color:#fff}
+html body #members #storyRow button.hub .avatar svg{position:relative;z-index:1}
+#publicStories{position:fixed;inset:0;z-index:15;max-width:480px;margin:auto;overflow-y:auto;background:radial-gradient(120% 70% at 100% 0,#5a14a8 0,transparent 60%),var(--encre);color:var(--papier);padding:calc(14px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))}
+#publicStories[hidden]{display:none}
+#publicStories header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#publicStories h2{margin:0;font-size:22px}
+html body #publicBack{width:44px;height:44px;flex:none;margin:0;padding:0;border-radius:50%;font-size:26px}
+#publicList{display:flex;flex-direction:column;gap:6px;color:var(--gris)}
+html body #publicList button{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:10px 6px;background:none;color:var(--papier);text-align:left}
+html body #publicList .avatar{display:flex;flex:none;align-items:center;justify-content:center;width:58px;height:58px;border-radius:36%;outline:3px solid var(--violet);outline-offset:2px;color:#fff;font-size:22px}
+#publicList .avatar img{width:100%;height:100%;object-fit:cover}
+html body #publicList button.seen .avatar{outline-color:transparent}
+#publicList .nom{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#publicList small{color:var(--gris);font-weight:400}
+html body:has(#publicStories:not([hidden])) nav#nav{display:none}
+</style>
+<style>
+/* EZEN : partage de fichiers */
+html body #chat #chatForm .composer button{width:29px!important;min-width:0!important;padding-inline:0!important;margin-inline:0!important}
+html body #chat #chatForm .composer :is(input,.ezfield){min-width:0;padding-inline:4px!important}
+html body #chat .bubble button.filecard{display:flex;align-items:center;gap:10px;width:auto;max-width:100%;margin:0;padding:2px 0;background:none;border:0;box-shadow:none;color:inherit;text-align:left;font:inherit}
+.filecard b{flex:none;display:grid;place-items:center;width:42px;height:46px;border-radius:9px;background:#0004;font-size:11px}
+.filecard>span{min-width:0;overflow-wrap:anywhere}
+.filecard small{display:block;opacity:.7;font-size:12px}
 </style>
 </body>
 </html>
